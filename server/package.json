@@ -4,9 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/index.ts",
+    "dev": "node --env-file-if-exists=../.env --watch src/index.ts",
+    "migrate": "node --env-file-if-exists=../.env src/migrate.ts",
     "build": "run-p type-check \"build-only {@}\" --",
-    "build-only": "tsc -p tsconfig.build.json",
+    "build-only": "node scripts/build.mjs",
     "start": "node dist/index.js",
     "type-check": "tsc --noEmit",
     "test": "vitest run",
@@ -14,20 +15,22 @@
     "format": "oxfmt src/"
   },
   "dependencies": {
-    "@hono/node-server": "^1.14.0",
-    "busboy": "^1.6.0",
-    "hono": "^4.7.0",
-    "pg": "^8.13.0",
-    "zod": "^3.24.0"
+    "@hono/node-server": "^2.1.0",
+    "hono": "^5.0.0",
+    "node-pg-migrate": "^9.0.0",
+    "pg": "^8.23.0",
+    "pino": "^10.4.0",
+    "zod": "^4.6.0"
   },
   "devDependencies": {
-    "@tsconfig/node26": "^26.0.2",
-    "@types/busboy": "^1.5.5",
-    "@types/node": "^26.6.11",
-    "@types/pg": "^8.11.0",
+    "@mastermind/contracts": "workspace:*",
+    "@tsconfig/node22": "^22.0.0",
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.23.0",
+    "esbuild": "^0.28.0",
     "npm-run-all2": "^9.1.0",
     "oxfmt": "^0.82.0",
-    "tsx": "^4.19.0",
+    "pino-pretty": "^13.0.0",
     "typescript": "~6.0.0",
     "vitest": "^5.1.2"
   },

@@ -1,0 +1,44 @@
+{
+  "app": {
+    "name": "Mastermind",
+    "skipToContent": "Skip to main content"
+  },
+  "nav": {
+    "overview": "All IT overview"
+  },
+  "controls": {
+    "language": "Language",
+    "theme": "Theme",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "System"
+  },
+  "locales": {
+    "en": "English",
+    "ja": "日本語"
+  },
+  "overview": {
+    "title": "All IT overview",
+    "lead": "The workspace foundation is running. Division hubs, channels and live Git sync arrive in the next phases."
+  },
+  "status": {
+    "title": "System status",
+    "api": "API",
+    "database": "Database",
+    "migrations": "Database migrations",
+    "ok": "Running",
+    "down": "Not available",
+    "pending": "Checking",
+    "migrationsCurrent": "Up to date",
+    "migrationsPending": "Pending",
+    "version": "Version {version}",
+    "updated": "Updated {time}",
+    "unreachableTitle": "The API did not respond",
+    "unreachableHelp": "Check that the api service is running and that the proxy routes /api to it."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This address does not match anything in the workspace.",
+    "back": "Back to the overview"
+  }
+}

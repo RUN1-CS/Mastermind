@@ -39,3 +39,8 @@ __screenshots__/
 *.timestamp-*-*.mjs
 
 !.vscode/settings.json
+
+# Mastermind deployment (never commit these)
+.env
+secrets/
+backups/

@@ -1,0 +1,44 @@
+{
+  "app": {
+    "name": "Mastermind",
+    "skipToContent": "メインコンテンツへ移動"
+  },
+  "nav": {
+    "overview": "IT全体の概要"
+  },
+  "controls": {
+    "language": "言語",
+    "theme": "テーマ",
+    "themeLight": "ライト",
+    "themeDark": "ダーク",
+    "themeSystem": "システム"
+  },
+  "locales": {
+    "en": "English",
+    "ja": "日本語"
+  },
+  "overview": {
+    "title": "IT全体の概要",
+    "lead": "ワークスペースの基盤が起動しています。部門ハブ、チャンネル、Gitのリアルタイム同期は今後のフェーズで追加されます。"
+  },
+  "status": {
+    "title": "システムの状態",
+    "api": "API",
+    "database": "データベース",
+    "migrations": "データベースのマイグレーション",
+    "ok": "稼働中",
+    "down": "利用できません",
+    "pending": "確認中",
+    "migrationsCurrent": "最新",
+    "migrationsPending": "未適用あり",
+    "version": "バージョン {version}",
+    "updated": "{time} に更新",
+    "unreachableTitle": "APIから応答がありません",
+    "unreachableHelp": "apiサービスが起動していること、プロキシが /api をAPIへ転送していることを確認してください。"
+  },
+  "notFound": {
+    "title": "ページが見つかりません",
+    "body": "このアドレスに該当するページはワークスペースにありません。",
+    "back": "概要に戻る"
+  }
+}

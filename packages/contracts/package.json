@@ -1,0 +1,25 @@
+{
+  "name": "@mastermind/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zod schemas and inferred types shared by web and server: normalized entities, capability flags, entity IDs, API errors.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "test": "vitest run",
+    "format": "oxfmt src/"
+  },
+  "dependencies": {
+    "zod": "^4.6.0"
+  },
+  "devDependencies": {
+    "@tsconfig/node22": "^22.0.0",
+    "@types/node": "^22.10.0",
+    "oxfmt": "^0.82.0",
+    "typescript": "~6.0.0",
+    "vitest": "^5.1.2"
+  }
+}

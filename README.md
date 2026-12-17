@@ -1,0 +1,60 @@
+# Mastermind
+
+A Teams-style workspace for an IT organization: division hubs, channels and threads around pull requests, issues, security alerts and metrics from GitHub and Gitea. English and Japanese.
+
+The full design is in the design specification document. This repository currently contains **Phase 0 (foundation)**.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `web/` | Vue 3 + TypeScript + Vite + Tailwind v4 app (`mastermind-web`) |
+| `server/` | Hono + PostgreSQL API, worker and migration job (`mastermind-api`) |
+| `packages/contracts/` | Zod schemas and types shared by both: normalized entities, entity IDs, capability flags, API errors |
+| `docker/` | Dockerfiles, nginx and Caddy config, backup script |
+| `compose.yaml` | Production stack. `compose.dev.yaml`: database (and optional Keycloak) for development |
+| `docs/operations.md` | Deploying, configuring, upgrading, backing up |
+
+## Develop
+
+Requirements: Node 22.18+ or 24.12+, pnpm 12, Docker (for the database).
+
+```sh
+pnpm install
+cp .env.example .env            # then set DATABASE_URL and MASTER_KEY, see below
+docker compose -f compose.dev.yaml up -d db
+pnpm --filter mastermind-api migrate
+pnpm dev:api                    # http://localhost:3000/api/v1/health
+pnpm dev:web                    # proxies /api to the API
+```
+
+Development values for `.env`:
+
+```sh
+PUBLIC_URL=http://localhost:5173
+DATABASE_URL=postgres://mastermind:mastermind@localhost:5432/mastermind
+MASTER_KEY=$(openssl rand -base64 32)
+```
+
+Checks (also run in CI):
+
+```sh
+pnpm type-check && pnpm test && pnpm build
+```
+
+## Deploy
+
+```sh
+cp .env.example .env            # set PUBLIC_URL and SITE_ADDRESS
+./scripts/init-secrets.sh
+docker compose up -d --build
+```
+
+See `docs/operations.md`.
+
+## Conventions
+
+- **Server code uses erasable TypeScript only** (no enums, namespaces or constructor parameter properties) because development runs through Node's native type stripping. Relative imports include the `.ts` extension.
+- **Everything visual is a token** in `web/src/styles/tokens.css`. Custom CSS can rely only on those variables, the `data-mm`, `data-theme`, `data-density`, `data-division` and `data-severity` attributes, and `mm-` class names.
+- **Every user-facing string exists in `en` and `ja`.** `web/src/locales/__tests__/parity.spec.ts` fails the build if a key or placeholder is missing.
+- **Entity IDs are `provider:repoId:number`** and are only created through `makeEntityId` in the contracts package.

@@ -1,0 +1,68 @@
+@layer base {
+  html {
+    font-family: var(--mm-font-sans);
+    line-height: var(--mm-leading);
+    background: var(--mm-bg);
+    color: var(--mm-ink);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: 'cv11', 'ss03';
+  }
+
+  /* Japanese: its own font first, taller lines, strict line breaking, no synthetic italics. */
+  html:lang(ja) {
+    font-family: var(--mm-font-sans-ja);
+    line-break: strict;
+    word-break: auto-phrase;
+    font-feature-settings: normal;
+  }
+  html:lang(ja) em,
+  html:lang(ja) i {
+    font-style: normal;
+    font-weight: 600;
+  }
+  html:lang(ja) h1,
+  html:lang(ja) h2,
+  html:lang(ja) h3 {
+    font-feature-settings: 'palt';
+  }
+
+  body {
+    min-height: 100dvh;
+    margin: 0;
+    background: var(--mm-bg);
+    color: var(--mm-ink);
+    font-size: 0.9375rem;
+    /* Keep content clear of translucent system bars on phones. */
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  code,
+  kbd,
+  samp {
+    font-family: var(--mm-font-mono);
+    font-size: 0.875em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--mm-focus);
+    outline-offset: 2px;
+    border-radius: var(--mm-radius-sm);
+  }
+
+  ::selection {
+    background: var(--mm-accent-soft);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

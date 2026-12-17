@@ -1,0 +1,16 @@
+{
+  "extends": "@tsconfig/node22/tsconfig.json",
+  "include": ["src", "scripts"],
+  "compilerOptions": {
+    // Node runs these files directly through native type stripping in dev, so only
+    // erasable syntax is allowed: no enums, no namespaces, no constructor parameter properties.
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "noUncheckedIndexedAccess": true,
+    "types": ["node"]
+  }
+}

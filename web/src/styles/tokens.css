@@ -1,0 +1,120 @@
+/*
+ * Design tokens. Everything visual is a variable here, so admins can restyle the app
+ * (custom CSS layer) and divisions can carry their own accent without touching components.
+ * Contract for custom CSS: these variables, the data-mm / data-theme / data-density /
+ * data-division / data-severity attributes, and the mm- class names. Nothing else is stable.
+ */
+@layer tokens {
+  :root {
+    color-scheme: light;
+
+    /* Surfaces and text */
+    --mm-bg: oklch(0.972 0.004 250);
+    --mm-surface: oklch(1 0 0);
+    --mm-surface-sunken: oklch(0.955 0.006 250);
+    --mm-ink: oklch(0.23 0.025 255);
+    --mm-ink-muted: oklch(0.47 0.02 255);
+    --mm-line: oklch(0.91 0.008 250);
+    --mm-line-strong: oklch(0.82 0.012 250);
+    --mm-focus: oklch(0.55 0.17 255);
+
+    /* Brand accent (admin editable) */
+    --mm-accent: oklch(0.47 0.13 245);
+    --mm-accent-ink: oklch(0.99 0 0);
+    --mm-accent-soft: oklch(0.94 0.03 245);
+
+    /* Semantic status. Always paired with an icon and a text label, never color alone. */
+    --mm-success: oklch(0.5 0.12 160);
+    --mm-success-soft: oklch(0.95 0.04 160);
+    --mm-warning: oklch(0.52 0.12 70);
+    --mm-warning-soft: oklch(0.96 0.05 85);
+    --mm-danger: oklch(0.5 0.18 27);
+    --mm-danger-soft: oklch(0.95 0.04 27);
+    --mm-info: oklch(0.5 0.12 245);
+    --mm-info-soft: oklch(0.95 0.03 245);
+
+    /* Severity scale */
+    --mm-sev-critical: oklch(0.5 0.2 27);
+    --mm-sev-high: oklch(0.58 0.17 48);
+    --mm-sev-medium: oklch(0.7 0.14 88);
+    --mm-sev-low: oklch(0.58 0.08 235);
+
+    /* Default division hues (each division's accent is editable in Admin) */
+    --mm-div-architecture: oklch(0.55 0.17 295);
+    --mm-div-software: oklch(0.57 0.16 255);
+    --mm-div-security: oklch(0.6 0.19 27);
+    --mm-div-infrastructure: oklch(0.7 0.14 78);
+    --mm-div-quality: oklch(0.62 0.14 160);
+
+    /* Shape and rhythm */
+    --mm-radius-sm: 4px;
+    --mm-radius-md: 8px;
+    --mm-radius-lg: 14px;
+    --mm-row-height: 2.75rem;
+    --mm-shadow-raised: 0 1px 0 oklch(0 0 0 / 0.04), 0 8px 24px -12px oklch(0.2 0.03 255 / 0.18);
+
+    /* Type */
+    --mm-font-sans: 'Inter Variable', 'Noto Sans JP Variable', ui-sans-serif, system-ui, 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+    --mm-font-sans-ja: 'Noto Sans JP Variable', 'Inter Variable', ui-sans-serif, system-ui, 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+    --mm-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    --mm-leading: 1.5;
+  }
+
+  :root:lang(ja) {
+    --mm-leading: 1.75;
+  }
+
+  :root[data-density='compact'] {
+    --mm-row-height: 2.125rem;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      color-scheme: dark;
+      --mm-bg: oklch(0.17 0.015 255);
+      --mm-surface: oklch(0.21 0.017 255);
+      --mm-surface-sunken: oklch(0.145 0.014 255);
+      --mm-ink: oklch(0.94 0.008 250);
+      --mm-ink-muted: oklch(0.72 0.015 250);
+      --mm-line: oklch(0.29 0.02 255);
+      --mm-line-strong: oklch(0.38 0.025 255);
+      --mm-focus: oklch(0.72 0.15 250);
+      --mm-accent: oklch(0.74 0.12 235);
+      --mm-accent-ink: oklch(0.18 0.02 255);
+      --mm-accent-soft: oklch(0.28 0.05 245);
+      --mm-success: oklch(0.76 0.14 160);
+      --mm-success-soft: oklch(0.27 0.05 160);
+      --mm-warning: oklch(0.8 0.13 85);
+      --mm-warning-soft: oklch(0.3 0.05 80);
+      --mm-danger: oklch(0.72 0.17 27);
+      --mm-danger-soft: oklch(0.29 0.07 27);
+      --mm-info: oklch(0.76 0.11 240);
+      --mm-info-soft: oklch(0.28 0.05 245);
+      --mm-shadow-raised: 0 1px 0 oklch(0 0 0 / 0.3), 0 10px 28px -14px oklch(0 0 0 / 0.6);
+    }
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --mm-bg: oklch(0.17 0.015 255);
+    --mm-surface: oklch(0.21 0.017 255);
+    --mm-surface-sunken: oklch(0.145 0.014 255);
+    --mm-ink: oklch(0.94 0.008 250);
+    --mm-ink-muted: oklch(0.72 0.015 250);
+    --mm-line: oklch(0.29 0.02 255);
+    --mm-line-strong: oklch(0.38 0.025 255);
+    --mm-focus: oklch(0.72 0.15 250);
+    --mm-accent: oklch(0.74 0.12 235);
+    --mm-accent-ink: oklch(0.18 0.02 255);
+    --mm-accent-soft: oklch(0.28 0.05 245);
+    --mm-success: oklch(0.76 0.14 160);
+    --mm-success-soft: oklch(0.27 0.05 160);
+    --mm-warning: oklch(0.8 0.13 85);
+    --mm-warning-soft: oklch(0.3 0.05 80);
+    --mm-danger: oklch(0.72 0.17 27);
+    --mm-danger-soft: oklch(0.29 0.07 27);
+    --mm-info: oklch(0.76 0.11 240);
+    --mm-info-soft: oklch(0.28 0.05 245);
+    --mm-shadow-raised: 0 1px 0 oklch(0 0 0 / 0.3), 0 10px 28px -14px oklch(0 0 0 / 0.6);
+  }
+}

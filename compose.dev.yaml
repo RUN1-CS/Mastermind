@@ -1,0 +1,37 @@
+# Development helpers. The app itself runs natively with hot reload:
+#   docker compose -f compose.dev.yaml up -d db
+#   pnpm dev:api     (in one terminal)
+#   pnpm dev:web     (in another; open the URL Vite prints)
+# Optional local identity provider for testing sign-in:
+#   docker compose -f compose.dev.yaml --profile idp-keycloak up -d
+name: mastermind-dev
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: mastermind
+      POSTGRES_PASSWORD: mastermind
+      POSTGRES_DB: mastermind
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mastermind -d mastermind"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  keycloak:
+    profiles: [idp-keycloak]
+    image: ${KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.4}
+    command: ["start-dev"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports:
+      - "127.0.0.1:8081:8080"
+
+volumes:
+  pgdata_dev: {}

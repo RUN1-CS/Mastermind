@@ -1,0 +1,18 @@
+{
+  "name": "mastermind",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:web": "pnpm --filter mastermind-web dev",
+    "dev:api": "pnpm --filter mastermind-api dev",
+    "type-check": "pnpm -r --workspace-concurrency=1 type-check",
+    "test": "pnpm -r test",
+    "build": "pnpm -r build",
+    "format": "pnpm -r format"
+  },
+  "engines": {
+    "node": "^22.18.0 || >=24.12.0"
+  },
+  "packageManager": "pnpm@12.29.0"
+}

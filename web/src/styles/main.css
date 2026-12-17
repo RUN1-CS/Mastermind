@@ -1,0 +1,39 @@
+/*
+ * Layer order is part of the app's contract: custom CSS published by an admin loads last
+ * in the `custom` layer, so it wins over app styles without needing !important.
+ */
+@layer tokens, theme, base, components, utilities, custom;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+@import './tokens.css';
+@import './base.css';
+@import './components.css';
+
+@theme inline {
+  --color-bg: var(--mm-bg);
+  --color-surface: var(--mm-surface);
+  --color-sunken: var(--mm-surface-sunken);
+  --color-ink: var(--mm-ink);
+  --color-muted: var(--mm-ink-muted);
+  --color-line: var(--mm-line);
+  --color-line-strong: var(--mm-line-strong);
+  --color-accent: var(--mm-accent);
+  --color-accent-ink: var(--mm-accent-ink);
+  --color-accent-soft: var(--mm-accent-soft);
+  --color-success: var(--mm-success);
+  --color-success-soft: var(--mm-success-soft);
+  --color-warning: var(--mm-warning);
+  --color-warning-soft: var(--mm-warning-soft);
+  --color-danger: var(--mm-danger);
+  --color-danger-soft: var(--mm-danger-soft);
+  --color-info: var(--mm-info);
+  --color-info-soft: var(--mm-info-soft);
+  --font-sans: var(--mm-font-sans);
+  --font-mono: var(--mm-font-mono);
+  --radius-sm: var(--mm-radius-sm);
+  --radius-md: var(--mm-radius-md);
+  --radius-lg: var(--mm-radius-lg);
+}

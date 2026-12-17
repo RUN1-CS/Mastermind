@@ -1,0 +1,28 @@
+# One public origin for the web app, the API and webhooks.
+# SITE_ADDRESS examples: mastermind.example.com (automatic HTTPS), or http://localhost for a local trial.
+{$SITE_ADDRESS:http://localhost} {
+	encode zstd gzip
+
+	header {
+		-Server
+	}
+
+	# API and server-sent events. Buffering is off so live updates arrive immediately.
+	handle /api/* {
+		reverse_proxy api:3000 {
+			flush_interval -1
+		}
+	}
+
+	# Provider webhooks (GitHub, Gitea). Small bodies only.
+	handle /webhooks/* {
+		request_body {
+			max_size 5MB
+		}
+		reverse_proxy api:3000
+	}
+
+	handle {
+		reverse_proxy web:8080
+	}
+}

@@ -1,0 +1,81 @@
+/* Shared component styles. Stable hooks for custom CSS: data-mm attributes and mm- classes. */
+@layer components {
+  .mm-divisions-bar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 3px;
+    height: 4px;
+  }
+  .mm-divisions-bar > span {
+    border-radius: 2px;
+  }
+  .mm-divisions-bar > span:nth-child(1) { background: var(--mm-div-architecture); }
+  .mm-divisions-bar > span:nth-child(2) { background: var(--mm-div-software); }
+  .mm-divisions-bar > span:nth-child(3) { background: var(--mm-div-security); }
+  .mm-divisions-bar > span:nth-child(4) { background: var(--mm-div-infrastructure); }
+  .mm-divisions-bar > span:nth-child(5) { background: var(--mm-div-quality); }
+
+  .mm-segmented {
+    display: inline-flex;
+    padding: 2px;
+    gap: 2px;
+    background: var(--mm-surface-sunken);
+    border: 1px solid var(--mm-line);
+    border-radius: var(--mm-radius-md);
+  }
+  .mm-segmented > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 2rem;
+    min-width: 2rem;
+    padding: 0 0.625rem;
+    border-radius: calc(var(--mm-radius-md) - 2px);
+    color: var(--mm-ink-muted);
+    font-weight: 500;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    transition: background-color 120ms, color 120ms;
+  }
+  .mm-segmented > button:hover {
+    color: var(--mm-ink);
+  }
+  .mm-segmented > button[aria-pressed='true'] {
+    background: var(--mm-surface);
+    color: var(--mm-ink);
+    box-shadow: 0 1px 2px oklch(0.2 0.03 255 / 0.14);
+  }
+
+  /* Status chip: icon + label, tinted. Never color alone. */
+  .mm-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.125rem 0.625rem;
+    min-height: 1.5rem;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 550;
+    white-space: normal;
+  }
+  .mm-chip[data-state='ok'] { background: var(--mm-success-soft); color: var(--mm-success); }
+  .mm-chip[data-state='down'] { background: var(--mm-danger-soft); color: var(--mm-danger); }
+  .mm-chip[data-state='pending'] { background: var(--mm-warning-soft); color: var(--mm-warning); }
+  .mm-chip[data-state='unknown'] { background: var(--mm-surface-sunken); color: var(--mm-ink-muted); }
+
+  .mm-skip-link {
+    position: absolute;
+    left: 0.75rem;
+    top: 0.75rem;
+    z-index: 50;
+    padding: 0.5rem 0.875rem;
+    border-radius: var(--mm-radius-md);
+    background: var(--mm-accent);
+    color: var(--mm-accent-ink);
+    transform: translateY(-200%);
+  }
+  .mm-skip-link:focus {
+    transform: none;
+  }
+}
