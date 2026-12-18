@@ -7,8 +7,11 @@ mkdir -p secrets
 umask 077
 
 make() {
-  name="$1"; shift
-  if [ -e "secrets/$name" ]; then echo "keeping secrets/$name"; else "$@" > "secrets/$name"; echo "created secrets/$name"; fi
+	name="$1"; shift
+	if [ -e "secrets/$name" ]; then echo "keeping secrets/$name"; else
+		"$@" >"secrets/$name"
+		echo "created secrets/$name"
+	fi
 }
 
 make db_password sh -c 'openssl rand -hex 24'

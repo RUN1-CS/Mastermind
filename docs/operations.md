@@ -11,28 +11,28 @@
 
 ## Services
 
-| Service | Purpose |
-|---|---|
-| proxy | Caddy. TLS, and one origin: `/` to web, `/api` to api, `/webhooks` to api |
-| web | nginx serving the built app; writes runtime settings from `DEFAULT_LOCALE` at start |
-| api | HTTP API, server-sent events, webhook ingress (`ROLE=api`) |
-| worker | Background jobs (`ROLE=worker`). Has no HTTP port |
-| migrate | One-shot: applies database migrations, then exits. api and worker wait for it |
-| db | PostgreSQL 17, data in the `pgdata` volume, reachable only on the internal network |
-| backup | Dumps the database about every 24 hours |
+| Service | Purpose                                                                             |
+| ------- | ----------------------------------------------------------------------------------- |
+| proxy   | Caddy. TLS, and one origin: `/` to web, `/api` to api, `/webhooks` to api           |
+| web     | nginx serving the built app; writes runtime settings from `DEFAULT_LOCALE` at start |
+| api     | HTTP API, server-sent events, webhook ingress (`ROLE=api`)                          |
+| worker  | Background jobs (`ROLE=worker`). Has no HTTP port                                   |
+| migrate | One-shot: applies database migrations, then exits. api and worker wait for it       |
+| db      | PostgreSQL 17, data in the `pgdata` volume, reachable only on the internal network  |
+| backup  | Dumps the database about every 24 hours                                             |
 
 ## Configuration
 
 Set in `.env`; secrets come from files (`*_FILE` variables) and are never plain environment values. The API validates everything at start and refuses to run on invalid values, printing each problem.
 
-| Variable | Notes |
-|---|---|
-| `PUBLIC_URL` | Required. Used for cookies, redirects and webhook URLs |
-| `DEFAULT_LOCALE` | `en` or `ja`. First-run default; people can still choose |
-| `ORG_TIMEZONE` | IANA name, default `UTC`. SLA deadlines show this zone |
+| Variable                        | Notes                                                                                                                                                               |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUBLIC_URL`                    | Required. Used for cookies, redirects and webhook URLs                                                                                                              |
+| `DEFAULT_LOCALE`                | `en` or `ja`. First-run default; people can still choose                                                                                                            |
+| `ORG_TIMEZONE`                  | IANA name, default `UTC`. SLA deadlines show this zone                                                                                                              |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID` | Bootstrap values for the first identity provider; more are managed in Admin. The client secret goes in `secrets/oidc_client_secret`. All three must be set together |
-| `BOOTSTRAP_ADMIN_EMAIL` | This email becomes Org Admin on first sign-in |
-| `LOG_LEVEL` | `fatal` to `trace`, or `silent`. JSON logs go to stdout |
+| `BOOTSTRAP_ADMIN_EMAIL`         | This email becomes Org Admin on first sign-in                                                                                                                       |
+| `LOG_LEVEL`                     | `fatal` to `trace`, or `silent`. JSON logs go to stdout                                                                                                             |
 
 ### Identity provider
 
@@ -73,9 +73,9 @@ Practise a restore before you need one.
 
 ## Troubleshooting
 
-| Symptom | Check |
-|---|---|
-| Overview shows "The API did not respond" | `docker compose logs api`; usually invalid configuration, printed at start |
-| Database shows running, migrations "Pending" | `docker compose logs migrate`; the api reports not ready until every migration is applied |
-| `api` exits immediately | A required variable or secret is missing or malformed; the log lists each one |
-| Sign-in fails with an issuer error | `OIDC_ISSUER` does not match the issuer the provider reports, or a private CA is not trusted |
+| Symptom                                      | Check                                                                                        |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Overview shows "The API did not respond"     | `docker compose logs api`; usually invalid configuration, printed at start                   |
+| Database shows running, migrations "Pending" | `docker compose logs migrate`; the api reports not ready until every migration is applied    |
+| `api` exits immediately                      | A required variable or secret is missing or malformed; the log lists each one                |
+| Sign-in fails with an issuer error           | `OIDC_ISSUER` does not match the issuer the provider reports, or a private CA is not trusted |

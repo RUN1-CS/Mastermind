@@ -9,11 +9,21 @@
   .mm-divisions-bar > span {
     border-radius: 2px;
   }
-  .mm-divisions-bar > span:nth-child(1) { background: var(--mm-div-architecture); }
-  .mm-divisions-bar > span:nth-child(2) { background: var(--mm-div-software); }
-  .mm-divisions-bar > span:nth-child(3) { background: var(--mm-div-security); }
-  .mm-divisions-bar > span:nth-child(4) { background: var(--mm-div-infrastructure); }
-  .mm-divisions-bar > span:nth-child(5) { background: var(--mm-div-quality); }
+  .mm-divisions-bar > span:nth-child(1) {
+    background: var(--mm-div-architecture);
+  }
+  .mm-divisions-bar > span:nth-child(2) {
+    background: var(--mm-div-software);
+  }
+  .mm-divisions-bar > span:nth-child(3) {
+    background: var(--mm-div-security);
+  }
+  .mm-divisions-bar > span:nth-child(4) {
+    background: var(--mm-div-infrastructure);
+  }
+  .mm-divisions-bar > span:nth-child(5) {
+    background: var(--mm-div-quality);
+  }
 
   .mm-segmented {
     display: inline-flex;
@@ -36,12 +46,14 @@
     font-weight: 500;
     font-size: 0.8125rem;
     white-space: nowrap;
-    transition: background-color 120ms, color 120ms;
+    transition:
+      background-color 120ms,
+      color 120ms;
   }
   .mm-segmented > button:hover {
     color: var(--mm-ink);
   }
-  .mm-segmented > button[aria-pressed='true'] {
+  .mm-segmented > button[aria-pressed="true"] {
     background: var(--mm-surface);
     color: var(--mm-ink);
     box-shadow: 0 1px 2px oklch(0.2 0.03 255 / 0.14);
@@ -59,10 +71,22 @@
     font-weight: 550;
     white-space: normal;
   }
-  .mm-chip[data-state='ok'] { background: var(--mm-success-soft); color: var(--mm-success); }
-  .mm-chip[data-state='down'] { background: var(--mm-danger-soft); color: var(--mm-danger); }
-  .mm-chip[data-state='pending'] { background: var(--mm-warning-soft); color: var(--mm-warning); }
-  .mm-chip[data-state='unknown'] { background: var(--mm-surface-sunken); color: var(--mm-ink-muted); }
+  .mm-chip[data-state="ok"] {
+    background: var(--mm-success-soft);
+    color: var(--mm-success);
+  }
+  .mm-chip[data-state="down"] {
+    background: var(--mm-danger-soft);
+    color: var(--mm-danger);
+  }
+  .mm-chip[data-state="pending"] {
+    background: var(--mm-warning-soft);
+    color: var(--mm-warning);
+  }
+  .mm-chip[data-state="unknown"] {
+    background: var(--mm-surface-sunken);
+    color: var(--mm-ink-muted);
+  }
 
   .mm-skip-link {
     position: absolute;

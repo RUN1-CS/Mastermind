@@ -6,7 +6,7 @@
     color: var(--mm-ink);
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
-    font-feature-settings: 'cv11', 'ss03';
+    font-feature-settings: "cv11", "ss03";
   }
 
   /* Japanese: its own font first, taller lines, strict line breaking, no synthetic italics. */
@@ -24,7 +24,7 @@
   html:lang(ja) h1,
   html:lang(ja) h2,
   html:lang(ja) h3 {
-    font-feature-settings: 'palt';
+    font-feature-settings: "palt";
   }
 
   body {

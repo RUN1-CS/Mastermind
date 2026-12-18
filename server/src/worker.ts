@@ -1,7 +1,7 @@
-import type { Logger } from 'pino'
+import type { Logger } from "pino";
 
 export interface WorkerHandle {
-  stop: () => Promise<void>
+  stop: () => Promise<void>;
 }
 
 /**
@@ -9,10 +9,10 @@ export interface WorkerHandle {
  * handlers register here in later phases (PostgreSQL-backed queue).
  */
 export function startWorker(logger: Logger): WorkerHandle {
-  logger.info('worker started (no job handlers registered yet)')
+  logger.info("worker started (no job handlers registered yet)");
   return {
     stop: async () => {
-      logger.info('worker stopped')
+      logger.info("worker stopped");
     },
-  }
+  };
 }

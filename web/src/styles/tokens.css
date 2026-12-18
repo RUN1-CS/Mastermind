@@ -51,12 +51,19 @@
     --mm-radius-md: 8px;
     --mm-radius-lg: 14px;
     --mm-row-height: 2.75rem;
-    --mm-shadow-raised: 0 1px 0 oklch(0 0 0 / 0.04), 0 8px 24px -12px oklch(0.2 0.03 255 / 0.18);
+    --mm-shadow-raised:
+      0 1px 0 oklch(0 0 0 / 0.04), 0 8px 24px -12px oklch(0.2 0.03 255 / 0.18);
 
     /* Type */
-    --mm-font-sans: 'Inter Variable', 'Noto Sans JP Variable', ui-sans-serif, system-ui, 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
-    --mm-font-sans-ja: 'Noto Sans JP Variable', 'Inter Variable', ui-sans-serif, system-ui, 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
-    --mm-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    --mm-font-sans:
+      "Inter Variable", "Noto Sans JP Variable", ui-sans-serif, system-ui,
+      "Hiragino Sans", "Yu Gothic UI", sans-serif;
+    --mm-font-sans-ja:
+      "Noto Sans JP Variable", "Inter Variable", ui-sans-serif, system-ui,
+      "Hiragino Sans", "Yu Gothic UI", sans-serif;
+    --mm-font-mono:
+      "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo,
+      monospace;
     --mm-leading: 1.5;
   }
 
@@ -64,12 +71,12 @@
     --mm-leading: 1.75;
   }
 
-  :root[data-density='compact'] {
+  :root[data-density="compact"] {
     --mm-row-height: 2.125rem;
   }
 
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) {
+    :root:not([data-theme="light"]) {
       color-scheme: dark;
       --mm-bg: oklch(0.17 0.015 255);
       --mm-surface: oklch(0.21 0.017 255);
@@ -90,11 +97,12 @@
       --mm-danger-soft: oklch(0.29 0.07 27);
       --mm-info: oklch(0.76 0.11 240);
       --mm-info-soft: oklch(0.28 0.05 245);
-      --mm-shadow-raised: 0 1px 0 oklch(0 0 0 / 0.3), 0 10px 28px -14px oklch(0 0 0 / 0.6);
+      --mm-shadow-raised:
+        0 1px 0 oklch(0 0 0 / 0.3), 0 10px 28px -14px oklch(0 0 0 / 0.6);
     }
   }
 
-  :root[data-theme='dark'] {
+  :root[data-theme="dark"] {
     color-scheme: dark;
     --mm-bg: oklch(0.17 0.015 255);
     --mm-surface: oklch(0.21 0.017 255);
@@ -115,6 +123,7 @@
     --mm-danger-soft: oklch(0.29 0.07 27);
     --mm-info: oklch(0.76 0.11 240);
     --mm-info-soft: oklch(0.28 0.05 245);
-    --mm-shadow-raised: 0 1px 0 oklch(0 0 0 / 0.3), 0 10px 28px -14px oklch(0 0 0 / 0.6);
+    --mm-shadow-raised:
+      0 1px 0 oklch(0 0 0 / 0.3), 0 10px 28px -14px oklch(0 0 0 / 0.6);
   }
 }

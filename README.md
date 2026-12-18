@@ -6,14 +6,14 @@ The full design is in the design specification document. This repository current
 
 ## Layout
 
-| Path | What it is |
-|---|---|
-| `web/` | Vue 3 + TypeScript + Vite + Tailwind v4 app (`mastermind-web`) |
-| `server/` | Hono + PostgreSQL API, worker and migration job (`mastermind-api`) |
+| Path                  | What it is                                                                                          |
+| --------------------- | --------------------------------------------------------------------------------------------------- |
+| `web/`                | Vue 3 + TypeScript + Vite + Tailwind v4 app (`mastermind-web`)                                      |
+| `server/`             | Hono + PostgreSQL API, worker and migration job (`mastermind-api`)                                  |
 | `packages/contracts/` | Zod schemas and types shared by both: normalized entities, entity IDs, capability flags, API errors |
-| `docker/` | Dockerfiles, nginx and Caddy config, backup script |
-| `compose.yaml` | Production stack. `compose.dev.yaml`: database (and optional Keycloak) for development |
-| `docs/operations.md` | Deploying, configuring, upgrading, backing up |
+| `docker/`             | Dockerfiles, nginx and Caddy config, backup script                                                  |
+| `compose.yaml`        | Production stack. `compose.dev.yaml`: database (and optional Keycloak) for development              |
+| `docs/operations.md`  | Deploying, configuring, upgrading, backing up                                                       |
 
 ## Develop
 
