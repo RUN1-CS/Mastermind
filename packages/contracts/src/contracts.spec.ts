@@ -92,3 +92,81 @@ describe("signals", () => {
     });
   });
 });
+
+import {
+  can,
+  canAnywhere,
+  ChannelPatchSchema,
+  ScopeSchema,
+  SlugSchema,
+  type Grant,
+} from "./index.ts";
+
+describe("access", () => {
+  const org: Grant = {
+    permission: "division.view",
+    scope: { type: "org", id: null },
+  };
+  const security: Grant = {
+    permission: "channel.manage",
+    scope: { type: "division", id: "div-sec" },
+  };
+  const oneChannel: Grant = {
+    permission: "channel.post",
+    scope: { type: "channel", id: "ch-1" },
+  };
+
+  it("lets an org grant apply everywhere", () => {
+    expect(can([org], "division.view", { divisionId: "anything" })).toBe(true);
+  });
+
+  it("scopes a division grant to that division only", () => {
+    expect(can([security], "channel.manage", { divisionId: "div-sec" })).toBe(
+      true,
+    );
+    expect(can([security], "channel.manage", { divisionId: "div-qa" })).toBe(
+      false,
+    );
+    expect(can([security], "channel.manage")).toBe(false);
+  });
+
+  it("scopes a channel grant to that channel", () => {
+    expect(
+      can([oneChannel], "channel.post", {
+        channelId: "ch-1",
+        divisionId: "div-sec",
+      }),
+    ).toBe(true);
+    expect(can([oneChannel], "channel.post", { channelId: "ch-2" })).toBe(
+      false,
+    );
+  });
+
+  it("never grants a permission that was not given", () => {
+    expect(can([org], "access.manage")).toBe(false);
+    expect(canAnywhere([security], "channel.manage")).toBe(true);
+    expect(canAnywhere([security], "access.manage")).toBe(false);
+  });
+
+  it("requires an id for every scope except org", () => {
+    expect(ScopeSchema.safeParse({ type: "org", id: null }).success).toBe(true);
+    expect(ScopeSchema.safeParse({ type: "division", id: null }).success).toBe(
+      false,
+    );
+    expect(ScopeSchema.safeParse({ type: "org", id: "x" }).success).toBe(false);
+  });
+});
+
+describe("organization input", () => {
+  it("accepts clean slugs only", () => {
+    expect(SlugSchema.safeParse("rfc-adr-decisions").success).toBe(true);
+    expect(SlugSchema.safeParse("Bad Slug").success).toBe(false);
+    expect(SlugSchema.safeParse("-x").success).toBe(false);
+  });
+
+  it("allows partial channel updates", () => {
+    expect(ChannelPatchSchema.safeParse({ slug: "new-name" }).success).toBe(
+      true,
+    );
+  });
+});

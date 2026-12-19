@@ -1,4 +1,8 @@
+# Gitea Actions CI. Self-contained on purpose (no reusable workflows or local actions), so it runs on any
+# act_runner. The GitHub workflows in .github/workflows cover the same checks and add the reviewer-checklist
+# comment, which needs GitHub's workflow_run trigger. Gitea reads .gitea/workflows first, so these are the ones it runs.
 name: CI
+
 on:
   push:
     branches: [main]
@@ -7,13 +11,36 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: mastermind
+          POSTGRES_USER: mastermind
+          POSTGRES_PASSWORD: ci-only-password
+        options: >-
+          --health-cmd "pg_isready -U mastermind -d mastermind"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      # Service containers are reachable by their service name on the job network.
+      TEST_DATABASE_URL: postgres://mastermind:ci-only-password@postgres:5432/mastermind
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
-      - run: npm install -g pnpm@12.29.0
+          node-version: 24.12.0
+      - name: Install pnpm
+        run: npm install --global "pnpm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
       - run: pnpm install --frozen-lockfile
+      - name: Dependency policy and service boundaries
+        run: |
+          node --experimental-strip-types .github/scripts/check-dependencies.ts
+          node --experimental-strip-types .github/scripts/check-architecture.ts
+      - run: pnpm lint
       - run: pnpm type-check
       - run: pnpm test
       - run: pnpm build
+      - name: Audit dependencies
+        run: pnpm audit --audit-level high

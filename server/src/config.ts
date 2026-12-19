@@ -50,6 +50,8 @@ const EnvSchema = z.object({
       message: "must be an IANA time zone such as UTC or Asia/Tokyo",
     }),
   TRUSTED_PROXY: booleanFromString.default(false),
+  SESSION_IDLE_HOURS: z.coerce.number().positive().default(8),
+  SESSION_ABSOLUTE_DAYS: z.coerce.number().positive().default(7),
   MIGRATIONS_DIR: z.string().default("./migrations"),
   /** Bootstrap values for the first OIDC provider; later providers are managed in Admin. */
   OIDC_ISSUER: z.preprocess(emptyToUndefined, z.url().optional()),

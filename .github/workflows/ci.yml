@@ -1,0 +1,275 @@
+name: Mastermind CI
+
+on:
+  workflow_call:
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  code-quality:
+    uses: ./.github/workflows/code-quality.yml
+    permissions:
+      contents: read
+
+  security:
+    uses: ./.github/workflows/security.yml
+    permissions:
+      contents: read
+
+  contracts:
+    name: Contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js and install dependencies
+        uses: ./.github/actions/setup-environment
+        with:
+          install-dependencies: true
+          filter: "@mastermind/contracts..."
+      - name: Type-check
+        run: pnpm --filter @mastermind/contracts type-check
+      - name: Run tests
+        run: pnpm --filter @mastermind/contracts test
+
+  backend:
+    name: Backend Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: mastermind
+          POSTGRES_USER: mastermind
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mastermind -d mastermind"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      # Enables the database-backed tests (they are skipped when this is unset).
+      TEST_DATABASE_URL: postgres://mastermind:ci-only-password@localhost:5432/mastermind
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js and install dependencies
+        uses: ./.github/actions/setup-environment
+        with:
+          install-dependencies: true
+          filter: "mastermind-api..."
+      - name: Type-check and bundle server
+        run: pnpm --filter mastermind-api build
+      - name: Run server tests
+        run: pnpm --filter mastermind-api test
+
+  frontend:
+    name: Frontend Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js and install dependencies
+        uses: ./.github/actions/setup-environment
+        with:
+          install-dependencies: true
+          filter: "mastermind-web..."
+      - name: Type-check and build frontend
+        run: pnpm --filter mastermind-web build
+      - name: Run frontend tests
+        run: pnpm --filter mastermind-web test
+
+  database:
+    name: Database Migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: mastermind
+          POSTGRES_USER: mastermind
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mastermind -d mastermind"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://mastermind:ci-only-password@localhost:5432/mastermind
+      PUBLIC_URL: http://localhost:3000
+      MASTER_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= # CI only: 32 zero bytes
+      NODE_ENV: production
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js and install dependencies
+        uses: ./.github/actions/setup-environment
+        with:
+          install-dependencies: true
+          filter: "mastermind-api..."
+      - name: Bundle migration runner
+        run: pnpm --filter mastermind-api build-only
+      - name: Apply migrations
+        working-directory: server
+        run: node dist/migrate.js
+      - name: Re-apply migrations (must be a no-op)
+        working-directory: server
+        run: node dist/migrate.js
+      - name: Verify schema and readiness
+        working-directory: server
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import { readdir } from "node:fs/promises";
+          import pg from "pg";
+
+          const expected = (await readdir("migrations"))
+            .filter((file) => file.endsWith(".sql"))
+            .map((file) => file.replace(/\.sql$/, ""))
+            .sort();
+          assert(expected.length > 0, "No SQL migrations found");
+
+          const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+          try {
+            const { rows } = await pool.query("SELECT name FROM pgmigrations ORDER BY name");
+            const applied = new Set(rows.map((row) => row.name));
+            const missing = expected.filter((name) => !applied.has(name));
+            assert.deepEqual(missing, [], `Migrations not applied: ${missing}`);
+
+            const trgm = await pool.query("SELECT 1 FROM pg_extension WHERE extname = 'pg_trgm'");
+            assert.equal(trgm.rowCount, 1, "pg_trgm extension is missing");
+
+            const divisions = await pool.query("SELECT count(*)::int AS n FROM divisions WHERE default_key IS NOT NULL");
+            assert.equal(divisions.rows[0].n, 5, "The five default divisions were not seeded");
+            console.log(`${expected.length} migrations applied; defaults seeded.`);
+          } finally {
+            await pool.end();
+          }
+          NODE
+
+  architecture:
+    name: Architecture Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: ./.github/actions/setup-environment
+      - name: Enforce service boundaries
+        run: node --experimental-strip-types .github/scripts/check-architecture.ts
+
+  docker:
+    name: Docker Images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build API image
+        run: docker buildx build --file docker/api/Dockerfile --tag mastermind-api:ci --load .
+      - name: Build web image
+        run: docker buildx build --file docker/web/Dockerfile --tag mastermind-web:ci --load .
+      - name: Validate the compose files
+        run: |
+          ./scripts/init-secrets.sh
+          PUBLIC_URL=http://localhost docker compose -f compose.yaml config --quiet
+          docker compose -f compose.dev.yaml config --quiet
+      - name: Smoke-test the API image (configuration is rejected, then liveness answers)
+        run: |
+          # Invalid configuration must stop the container with a readable message.
+          if docker run --rm -e PUBLIC_URL=nope mastermind-api:ci; then
+            echo "::error::The API image started with invalid configuration"; exit 1
+          fi
+          docker run -d --name api-smoke -p 3000:3000 \
+            -e PUBLIC_URL=http://localhost:3000 \
+            -e DATABASE_URL=postgres://u:p@127.0.0.1:1/x \
+            -e MASTER_KEY="$(openssl rand -base64 32)" mastermind-api:ci
+          for _ in $(seq 1 20); do
+            if curl -fsS http://localhost:3000/api/v1/health; then exit 0; fi
+            sleep 1
+          done
+          docker logs api-smoke
+          exit 1
+
+  ci-result:
+    name: CI Result
+    if: always()
+    timeout-minutes: 5
+    needs:
+      - code-quality
+      - security
+      - contracts
+      - backend
+      - frontend
+      - database
+      - architecture
+      - docker
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require every verification job to pass
+        env:
+          CODE_QUALITY: ${{ needs.code-quality.result }}
+          SECURITY: ${{ needs.security.result }}
+          CONTRACTS: ${{ needs.contracts.result }}
+          BACKEND: ${{ needs.backend.result }}
+          FRONTEND: ${{ needs.frontend.result }}
+          DATABASE: ${{ needs.database.result }}
+          ARCHITECTURE: ${{ needs.architecture.result }}
+          DOCKER: ${{ needs.docker.result }}
+        run: |
+          failed=0
+          check_result() {
+            if [[ "$2" != success ]]; then
+              echo "::error::$1 completed with status: $2"
+              failed=1
+            fi
+          }
+          check_result CODE_QUALITY "$CODE_QUALITY"
+          check_result SECURITY "$SECURITY"
+          check_result CONTRACTS "$CONTRACTS"
+          check_result BACKEND "$BACKEND"
+          check_result FRONTEND "$FRONTEND"
+          check_result DATABASE "$DATABASE"
+          check_result ARCHITECTURE "$ARCHITECTURE"
+          check_result DOCKER "$DOCKER"
+          exit "$failed"

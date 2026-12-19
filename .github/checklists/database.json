@@ -1,0 +1,18 @@
+{
+  "name": "Database",
+  "paths": [
+    "server/migrations/**",
+    "server/src/db/**",
+    "server/src/seed/**",
+    "compose.yaml",
+    "compose.dev.yaml",
+    "docker/backup.sh"
+  ],
+  "checks": [
+    "Can the migration be applied to an empty database and to one created by the previous migration, and is it safe to run twice?",
+    "Is the change written expand-then-contract, so the previous release keeps working while it rolls out?",
+    "Are foreign keys, uniqueness, indexes, nullability and delete behavior correct for the data's lifecycle (including archived divisions and channels)?",
+    "Do seed changes keep admin-modified divisions, channels and roles intact and only add or update unmodified defaults?",
+    "Are encrypted values (provider tokens, client secrets) still readable after the change, and do backup and restore still work?"
+  ]
+}

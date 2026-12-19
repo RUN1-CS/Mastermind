@@ -9,10 +9,16 @@
     "type-check": "pnpm -r --workspace-concurrency=1 type-check",
     "test": "pnpm -r test",
     "build": "pnpm -r build",
-    "format": "pnpm -r format"
+    "format": "pnpm -r format",
+    "lint": "oxlint web/src server/src packages/contracts/src .github/scripts",
+    "check:architecture": "node --experimental-strip-types .github/scripts/check-architecture.ts",
+    "check:dependencies": "node --experimental-strip-types .github/scripts/check-dependencies.ts"
   },
   "engines": {
     "node": "^22.18.0 || >=24.12.0"
   },
-  "packageManager": "pnpm@12.29.0"
+  "packageManager": "pnpm@12.29.0",
+  "devDependencies": {
+    "oxlint": "^1.98.0"
+  }
 }

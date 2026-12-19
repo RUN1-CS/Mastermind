@@ -3,6 +3,8 @@ import { createApp } from "./app.ts";
 import { ConfigError, loadConfig } from "./config.ts";
 import { createPool, migrationsCurrent, pingDatabase } from "./db/pool.ts";
 import { createLogger } from "./logger.ts";
+import { ensureBootstrapProvider } from "./modules/auth/bootstrap.ts";
+import { createServices } from "./services.ts";
 import { startWorker, type WorkerHandle } from "./worker.ts";
 
 const VERSION = process.env["APP_VERSION"] ?? "0.0.0-dev";
@@ -24,9 +26,17 @@ function main() {
   const closers: Array<() => Promise<void>> = [];
 
   if (config.ROLE === "api" || config.ROLE === "all") {
+    const services = createServices(config, pool, logger);
+    void ensureBootstrapProvider(services).catch((error) =>
+      logger.error(
+        { err: error },
+        "could not set up the bootstrap identity provider",
+      ),
+    );
     const app = createApp({
       version: VERSION,
       logger,
+      services,
       checks: {
         database: () => pingDatabase(pool),
         migrations: () => migrationsCurrent(pool, config.MIGRATIONS_DIR),

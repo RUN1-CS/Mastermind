@@ -1,0 +1,23 @@
+{
+  "name": "Security",
+  "paths": [
+    "server/src/**/*.ts",
+    "web/src/**/*.ts",
+    "web/src/**/*.vue",
+    "**/package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    ".github/**",
+    ".gitea/**",
+    "compose*.yaml",
+    "docker/**",
+    "scripts/**"
+  ],
+  "checks": [
+    "Is all untrusted input validated at the boundary, with no SQL, shell, HTML or CSS injection paths introduced?",
+    "Are secrets, session tokens, provider tokens, the master key and personal data excluded from logs, errors and responses?",
+    "Do authentication, CSRF protection and authorization cover every newly exposed operation and stream?",
+    "Are new dependencies necessary, maintained and free of known high-severity vulnerabilities?",
+    "Do workflow and deployment changes keep least privilege and keep write tokens and secrets away from pull-request code?"
+  ]
+}

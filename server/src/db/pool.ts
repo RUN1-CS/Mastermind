@@ -3,6 +3,32 @@ import { basename, extname } from "node:path";
 import pg from "pg";
 import type { Config } from "../config.ts";
 
+/** Anything that can run a query: a pool or a checked-out client inside a transaction. */
+export interface Db {
+  query<R extends pg.QueryResultRow = pg.QueryResultRow>(
+    text: string,
+    params?: unknown[],
+  ): Promise<pg.QueryResult<R>>;
+}
+
+export async function transaction<T>(
+  pool: pg.Pool,
+  work: (db: Db) => Promise<T>,
+): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query("begin");
+    const result = await work(client);
+    await client.query("commit");
+    return result;
+  } catch (error) {
+    await client.query("rollback").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export function createPool(config: Pick<Config, "DATABASE_URL">): pg.Pool {
   return new pg.Pool({
     connectionString: config.DATABASE_URL,

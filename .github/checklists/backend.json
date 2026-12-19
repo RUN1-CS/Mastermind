@@ -1,0 +1,11 @@
+{
+  "name": "Backend",
+  "paths": ["server/src/**/*.ts"],
+  "checks": [
+    "Are new or changed API routes validated with Zod and covered by the shared contracts, with the standard error shape returned on failure?",
+    "Does every new route or stream call the central permission check, and is access scoped to the right division, repository or channel?",
+    "Are failures from providers, the database and identity providers handled without leaking tokens, internal errors or personal data?",
+    "Are database calls made only through server/src/db and parameterized rather than interpolated?",
+    "Are timers, jobs, streams and connections cleaned up on success, failure and shutdown, and is every provider write recorded in the audit log?"
+  ]
+}

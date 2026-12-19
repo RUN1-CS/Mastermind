@@ -4,7 +4,15 @@
     "skipToContent": "Skip to main content"
   },
   "nav": {
-    "overview": "All IT overview"
+    "overview": "All IT overview",
+    "divisions": "Divisions",
+    "channels": "Workspace channels",
+    "admin": "Administration",
+    "adminOrganization": "Divisions and channels",
+    "adminAccess": "People and roles",
+    "adminIdentity": "Sign-in providers",
+    "menu": "Menu",
+    "closeMenu": "Close menu"
   },
   "controls": {
     "language": "Language",
@@ -39,6 +47,76 @@
   "notFound": {
     "title": "Page not found",
     "body": "This address does not match anything in the workspace.",
+    "back": "Back to the overview"
+  },
+  "shell": {
+    "search": "Search or jump to…",
+    "searchShort": "Search",
+    "provider": "Git provider",
+    "providerAll": "All providers",
+    "providerGithub": "GitHub",
+    "providerGitea": "Gitea",
+    "signOut": "Sign out",
+    "signedInAs": "Signed in as {name}",
+    "archived": "Archived",
+    "loading": "Loading…",
+    "error": "Something went wrong.",
+    "retry": "Try again"
+  },
+  "login": {
+    "title": "Sign in to Mastermind",
+    "lead": "Use your organization's identity provider.",
+    "continueWith": "Continue with {name}",
+    "noProvidersTitle": "No sign-in provider is set up",
+    "noProvidersBody": "An administrator needs to configure an identity provider before anyone can sign in. See the operations guide for the bootstrap settings.",
+    "errors": {
+      "provider_unavailable": "The identity provider could not be reached. Try again in a moment.",
+      "signin_failed": "Sign-in did not complete. Start again.",
+      "domain_not_allowed": "Your email domain is not allowed to sign in here.",
+      "account_disabled": "This account has been disabled. Contact an administrator.",
+      "email_missing": "The identity provider did not share an email address, which Mastermind needs.",
+      "email_in_use": "An account with this email address already exists through a different sign-in. Ask an administrator to link them."
+    }
+  },
+  "hub": {
+    "tabs": {
+      "dashboard": "Dashboard",
+      "prs": "Pull requests",
+      "issues": "Issues",
+      "metrics": "Metrics",
+      "channels": "Channels"
+    },
+    "nav": "Division sections",
+    "emptyTitle": "No Git data yet",
+    "emptyBody": "Pull requests, issues and metrics for this division appear here once GitHub or Gitea is connected.",
+    "channelsEmpty": "This division has no channels yet.",
+    "notFound": "There is no division with this address."
+  },
+  "channel": {
+    "charter": "Channel charter",
+    "viewIn": "Show in {language}",
+    "workspaceWide": "Workspace-wide",
+    "system": "System channel",
+    "announcement": "Announcements",
+    "conversationsTitle": "No conversations yet",
+    "conversationsBody": "Messages and threads are not available yet. The charter above tells everyone what this channel is for.",
+    "notFound": "There is no channel with this address."
+  },
+  "palette": {
+    "title": "Command palette",
+    "placeholder": "Type a division, channel or action",
+    "empty": "No matches",
+    "navigate": "Go to",
+    "divisions": "Divisions",
+    "channels": "Channels",
+    "admin": "Administration",
+    "actions": "Actions",
+    "toggleTheme": "Switch theme",
+    "switchLanguage": "Switch language to {language}"
+  },
+  "forbidden": {
+    "title": "You do not have access",
+    "body": "Your role does not include this page. Ask an administrator if you need it.",
     "back": "Back to the overview"
   }
 }

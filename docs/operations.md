@@ -9,6 +9,22 @@
 
 **Back up `secrets/master_key` somewhere separate from the database backups.** It encrypts the stored provider tokens. Losing it means re-entering every token.
 
+## Signing in for the first time
+
+1. Set up an OpenID Connect provider (Gitea 28 can act as one; Keycloak, Authentik and others work too). Register the redirect URI `<PUBLIC_URL>/api/v1/auth/oidc/default/callback`.
+2. Put the issuer URL and client ID in `.env` (`OIDC_ISSUER`, `OIDC_CLIENT_ID`), the client secret in `secrets/oidc_client_secret`, and your own email in `BOOTSTRAP_ADMIN_EMAIL`.
+3. `docker compose up -d`. On first start the API creates a provider called "Single sign-on" from those values.
+4. Open `PUBLIC_URL` and sign in. The bootstrap email becomes **Org Admin** on its first verified sign-in. Everyone else who signs in becomes a **Member** (change this default role in settings later).
+5. In **Administration → Sign-in providers** you can add more providers, test a connection, or switch providers. After that the `OIDC_*` variables are ignored.
+
+If you are locked out, run this on the server (the person must have signed in once):
+
+```sh
+docker compose run --rm api node dist/admin-cli.js grant-admin someone@example.com
+```
+
+There is no password back door.
+
 ## Services
 
 | Service | Purpose                                                                             |
@@ -25,14 +41,15 @@
 
 Set in `.env`; secrets come from files (`*_FILE` variables) and are never plain environment values. The API validates everything at start and refuses to run on invalid values, printing each problem.
 
-| Variable                        | Notes                                                                                                                                                               |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PUBLIC_URL`                    | Required. Used for cookies, redirects and webhook URLs                                                                                                              |
-| `DEFAULT_LOCALE`                | `en` or `ja`. First-run default; people can still choose                                                                                                            |
-| `ORG_TIMEZONE`                  | IANA name, default `UTC`. SLA deadlines show this zone                                                                                                              |
-| `OIDC_ISSUER`, `OIDC_CLIENT_ID` | Bootstrap values for the first identity provider; more are managed in Admin. The client secret goes in `secrets/oidc_client_secret`. All three must be set together |
-| `BOOTSTRAP_ADMIN_EMAIL`         | This email becomes Org Admin on first sign-in                                                                                                                       |
-| `LOG_LEVEL`                     | `fatal` to `trace`, or `silent`. JSON logs go to stdout                                                                                                             |
+| Variable                                      | Notes                                                                                                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUBLIC_URL`                                  | Required. Used for cookies, redirects and webhook URLs                                                                                                              |
+| `DEFAULT_LOCALE`                              | `en` or `ja`. First-run default; people can still choose                                                                                                            |
+| `ORG_TIMEZONE`                                | IANA name, default `UTC`. SLA deadlines show this zone                                                                                                              |
+| `OIDC_ISSUER`, `OIDC_CLIENT_ID`               | Bootstrap values for the first identity provider; more are managed in Admin. The client secret goes in `secrets/oidc_client_secret`. All three must be set together |
+| `BOOTSTRAP_ADMIN_EMAIL`                       | This email becomes Org Admin on first sign-in                                                                                                                       |
+| `SESSION_IDLE_HOURS`, `SESSION_ABSOLUTE_DAYS` | Sign-out after this much inactivity (default 8 hours) or this long in total (default 7 days). Disabling a person ends their sessions immediately                    |
+| `LOG_LEVEL`                                   | `fatal` to `trace`, or `silent`. JSON logs go to stdout                                                                                                             |
 
 ### Identity provider
 
@@ -73,9 +90,10 @@ Practise a restore before you need one.
 
 ## Troubleshooting
 
-| Symptom                                      | Check                                                                                        |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Overview shows "The API did not respond"     | `docker compose logs api`; usually invalid configuration, printed at start                   |
-| Database shows running, migrations "Pending" | `docker compose logs migrate`; the api reports not ready until every migration is applied    |
-| `api` exits immediately                      | A required variable or secret is missing or malformed; the log lists each one                |
-| Sign-in fails with an issuer error           | `OIDC_ISSUER` does not match the issuer the provider reports, or a private CA is not trusted |
+| Symptom                                            | Check                                                                                                                                                            |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview shows "The API did not respond"           | `docker compose logs api`; usually invalid configuration, printed at start                                                                                       |
+| Database shows running, migrations "Pending"       | `docker compose logs migrate`; the api reports not ready until every migration is applied                                                                        |
+| `api` exits immediately                            | A required variable or secret is missing or malformed; the log lists each one                                                                                    |
+| Sign-in redirects back with "email already exists" | The same address signed in through a different provider. Linking by verified email is off by default; turn it on for that provider only if it verifies addresses |
+| Sign-in fails with an issuer error                 | `OIDC_ISSUER` does not match the issuer the provider reports, or a private CA is not trusted                                                                     |

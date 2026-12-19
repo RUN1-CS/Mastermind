@@ -4,7 +4,15 @@
     "skipToContent": "メインコンテンツへ移動"
   },
   "nav": {
-    "overview": "IT全体の概要"
+    "overview": "IT全体の概要",
+    "divisions": "部門",
+    "channels": "ワークスペースのチャンネル",
+    "admin": "管理",
+    "adminOrganization": "部門とチャンネル",
+    "adminAccess": "メンバーとロール",
+    "adminIdentity": "サインインプロバイダー",
+    "menu": "メニュー",
+    "closeMenu": "メニューを閉じる"
   },
   "controls": {
     "language": "言語",
@@ -39,6 +47,76 @@
   "notFound": {
     "title": "ページが見つかりません",
     "body": "このアドレスに該当するページはワークスペースにありません。",
+    "back": "概要に戻る"
+  },
+  "shell": {
+    "search": "検索または移動…",
+    "searchShort": "検索",
+    "provider": "Gitプロバイダー",
+    "providerAll": "すべてのプロバイダー",
+    "providerGithub": "GitHub",
+    "providerGitea": "Gitea",
+    "signOut": "サインアウト",
+    "signedInAs": "{name} でサインイン中",
+    "archived": "アーカイブ済み",
+    "loading": "読み込み中…",
+    "error": "問題が発生しました。",
+    "retry": "もう一度試す"
+  },
+  "login": {
+    "title": "Mastermindにサインイン",
+    "lead": "組織のIDプロバイダーを使ってサインインします。",
+    "continueWith": "{name} で続ける",
+    "noProvidersTitle": "サインインプロバイダーが設定されていません",
+    "noProvidersBody": "サインインするには、管理者がIDプロバイダーを設定する必要があります。初期設定については運用ガイドを参照してください。",
+    "errors": {
+      "provider_unavailable": "IDプロバイダーに接続できませんでした。しばらくしてからもう一度お試しください。",
+      "signin_failed": "サインインが完了しませんでした。最初からやり直してください。",
+      "domain_not_allowed": "お使いのメールドメインではサインインできません。",
+      "account_disabled": "このアカウントは無効になっています。管理者に連絡してください。",
+      "email_missing": "IDプロバイダーからメールアドレスが提供されませんでした。Mastermindにはメールアドレスが必要です。",
+      "email_in_use": "このメールアドレスのアカウントは、別のサインイン方法ですでに存在します。管理者にアカウントの連携を依頼してください。"
+    }
+  },
+  "hub": {
+    "tabs": {
+      "dashboard": "ダッシュボード",
+      "prs": "プルリクエスト",
+      "issues": "イシュー",
+      "metrics": "メトリクス",
+      "channels": "チャンネル"
+    },
+    "nav": "部門のセクション",
+    "emptyTitle": "Gitのデータはまだありません",
+    "emptyBody": "GitHubまたはGiteaを接続すると、この部門のプルリクエスト、イシュー、メトリクスがここに表示されます。",
+    "channelsEmpty": "この部門にはまだチャンネルがありません。",
+    "notFound": "このアドレスに該当する部門はありません。"
+  },
+  "channel": {
+    "charter": "チャンネルの目的",
+    "viewIn": "{language}で表示",
+    "workspaceWide": "ワークスペース全体",
+    "system": "システムチャンネル",
+    "announcement": "お知らせ",
+    "conversationsTitle": "会話はまだありません",
+    "conversationsBody": "メッセージとスレッドはまだ利用できません。このチャンネルの目的は上の説明をご覧ください。",
+    "notFound": "このアドレスに該当するチャンネルはありません。"
+  },
+  "palette": {
+    "title": "コマンドパレット",
+    "placeholder": "部門、チャンネル、操作を入力",
+    "empty": "一致するものがありません",
+    "navigate": "移動",
+    "divisions": "部門",
+    "channels": "チャンネル",
+    "admin": "管理",
+    "actions": "操作",
+    "toggleTheme": "テーマを切り替える",
+    "switchLanguage": "言語を{language}に切り替える"
+  },
+  "forbidden": {
+    "title": "アクセス権がありません",
+    "body": "お使いのロールにはこのページが含まれていません。必要な場合は管理者に相談してください。",
     "back": "概要に戻る"
   }
 }

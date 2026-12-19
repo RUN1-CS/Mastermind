@@ -9,7 +9,11 @@ const pkg = JSON.parse(
 const external = Object.keys(pkg.dependencies ?? {});
 
 await build({
-  entryPoints: { index: "src/index.ts", migrate: "src/migrate.ts" },
+  entryPoints: {
+    index: "src/index.ts",
+    migrate: "src/migrate.ts",
+    "admin-cli": "src/admin-cli.ts",
+  },
   outdir: "dist",
   bundle: true,
   platform: "node",

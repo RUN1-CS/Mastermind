@@ -11,6 +11,8 @@ x-app-env: &app-env
   ORG_TIMEZONE: ${ORG_TIMEZONE:-UTC}
   LOG_LEVEL: ${LOG_LEVEL:-info}
   TRUSTED_PROXY: "true"
+  SESSION_IDLE_HOURS: ${SESSION_IDLE_HOURS:-8}
+  SESSION_ABSOLUTE_DAYS: ${SESSION_ABSOLUTE_DAYS:-7}
   APP_VERSION: ${APP_VERSION:-0.0.0-dev}
   DATABASE_URL_FILE: /run/secrets/database_url
   MASTER_KEY_FILE: /run/secrets/master_key
@@ -28,7 +30,7 @@ x-hardening: &hardening
 
 x-api-build: &api-build
   context: .
-  dockerfile: docker/api.Dockerfile
+  dockerfile: docker/api/Dockerfile
   args:
     APP_VERSION: ${APP_VERSION:-0.0.0-dev}
 
@@ -56,7 +58,7 @@ services:
   web:
     build:
       context: .
-      dockerfile: docker/web.Dockerfile
+      dockerfile: docker/web/Dockerfile
     environment:
       DEFAULT_LOCALE: ${DEFAULT_LOCALE:-en}
     networks: [edge]

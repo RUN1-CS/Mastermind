@@ -1,0 +1,16 @@
+{
+  "name": "Frontend",
+  "paths": [
+    "web/src/**/*.ts",
+    "web/src/**/*.vue",
+    "web/*.ts",
+    "web/index.html"
+  ],
+  "checks": [
+    "Does the UI handle loading, empty, success, unavailable-capability and error states without losing user input?",
+    "Are API calls made through the shared client and validated with the contracts schemas, with errors shown to the person?",
+    "Do route guards and hidden controls match what the server enforces (the server remains the authority)?",
+    "Is user-written text and Markdown sanitized, and are links to providers opened safely?",
+    "Is every control keyboard accessible with a label and status feedback, and does the layout hold with long Japanese strings and in both themes?"
+  ]
+}

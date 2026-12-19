@@ -2,7 +2,7 @@
 
 A Teams-style workspace for an IT organization: division hubs, channels and threads around pull requests, issues, security alerts and metrics from GitHub and Gitea. English and Japanese.
 
-The full design is in the design specification document. This repository currently contains **Phase 0 (foundation)**.
+The full design is in the design specification document. This repository contains **Phase 0 (foundation)** and **Phase 1 (sign-in, access and organization)**: OIDC sign-in with cookie sessions, roles and permissions, configurable divisions and channels seeded with defaults, the app shell with command palette, and the admin screens for them. Git data, dashboards, threads and notifications come in later phases.
 
 ## Layout
 
@@ -13,6 +13,7 @@ The full design is in the design specification document. This repository current
 | `packages/contracts/` | Zod schemas and types shared by both: normalized entities, entity IDs, capability flags, API errors |
 | `docker/`             | Dockerfiles, nginx and Caddy config, backup script                                                  |
 | `compose.yaml`        | Production stack. `compose.dev.yaml`: database (and optional Keycloak) for development              |
+| `.github/`, `.gitea/` | CI for GitHub and Gitea Actions, reviewer checklists, issue and PR templates                        |
 | `docs/operations.md`  | Deploying, configuring, upgrading, backing up                                                       |
 
 ## Develop
@@ -36,6 +37,14 @@ DATABASE_URL=postgres://mastermind:mastermind@localhost:5432/mastermind
 MASTER_KEY=$(openssl rand -base64 32)
 ```
 
+Run the database-backed tests too by pointing at any PostgreSQL where you can create databases (each test file makes and drops its own):
+
+```sh
+TEST_DATABASE_URL=postgres://mastermind:mastermind@localhost:5432/postgres pnpm test
+```
+
+Without `TEST_DATABASE_URL` those tests are skipped. Sign-in is tested against a built-in mock identity provider that signs real ID tokens.
+
 Checks (also run in CI):
 
 ```sh
@@ -58,3 +67,7 @@ See `docs/operations.md`.
 - **Everything visual is a token** in `web/src/styles/tokens.css`. Custom CSS can rely only on those variables, the `data-mm`, `data-theme`, `data-density`, `data-division` and `data-severity` attributes, and `mm-` class names.
 - **Every user-facing string exists in `en` and `ja`.** `web/src/locales/__tests__/parity.spec.ts` fails the build if a key or placeholder is missing.
 - **Entity IDs are `provider:repoId:number`** and are only created through `makeEntityId` in the contracts package.
+
+## CI
+
+`.github/workflows` (GitHub) runs type-checks, tests (with PostgreSQL), lint, dependency and architecture policy, a dependency audit, migrations applied twice against a real database, and Docker image builds, then posts a reviewer checklist on pull requests. `.gitea/workflows/ci.yaml` runs the same core checks on Gitea Actions. Locally: `pnpm lint`, `pnpm check:architecture`, `pnpm check:dependencies`.

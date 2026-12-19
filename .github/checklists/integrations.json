@@ -1,0 +1,16 @@
+{
+  "name": "Integrations and sync",
+  "paths": [
+    "server/src/adapters/**",
+    "server/src/modules/integrations/**",
+    "server/src/jobs/**",
+    "packages/contracts/src/**"
+  ],
+  "checks": [
+    "Does the change keep GitHub and Gitea behind the shared adapter interface, with differences expressed as capability flags rather than provider checks in the UI?",
+    "Are IDs created only through makeEntityId, and are webhook signatures verified before any payload is trusted?",
+    "Are rate limits, conditional requests, retries and backoff respected, and does the pipeline stay idempotent when events repeat or arrive out of order?",
+    "Are provider tokens encrypted at rest, write-only in the UI, and absent from logs, errors and chat?",
+    "Does the UI say so honestly when a provider cannot supply a value, instead of showing zero?"
+  ]
+}

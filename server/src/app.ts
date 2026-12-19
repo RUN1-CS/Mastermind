@@ -10,6 +10,11 @@ import {
   type Readiness,
 } from "@mastermind/contracts";
 import { AppError } from "./errors.ts";
+import { adminRoutes } from "./modules/admin/routes.ts";
+import { authMiddleware, csrfMiddleware } from "./modules/auth/session.ts";
+import { authRoutes } from "./modules/auth/routes.ts";
+import { organizationRoutes } from "./modules/organization/routes.ts";
+import type { AppEnv, Services } from "./services.ts";
 
 export interface AppDeps {
   version: string;
@@ -18,6 +23,8 @@ export interface AppDeps {
     database: () => Promise<boolean>;
     migrations: () => Promise<boolean>;
   };
+  /** When present the full API is mounted. Health and readiness work without it. */
+  services?: Services;
 }
 
 function errorBody(
@@ -31,7 +38,7 @@ function errorBody(
 }
 
 export function createApp(deps: AppDeps) {
-  const app = new Hono();
+  const app = new Hono<AppEnv>();
 
   app.use("*", requestId());
   app.use(
@@ -72,6 +79,16 @@ export function createApp(deps: AppDeps) {
     };
     return c.json(body, ready ? 200 : 503);
   });
+
+  if (deps.services) {
+    const api = new Hono<AppEnv>();
+    api.use("*", authMiddleware(deps.services));
+    api.use("*", csrfMiddleware(deps.services));
+    api.route("/", authRoutes(deps.services));
+    api.route("/", organizationRoutes(deps.services));
+    api.route("/", adminRoutes(deps.services));
+    app.route("/api/v1", api);
+  }
 
   app.notFound((c) => c.json(errorBody("not_found", "Route not found"), 404));
 

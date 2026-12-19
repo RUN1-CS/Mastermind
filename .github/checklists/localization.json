@@ -1,0 +1,10 @@
+{
+  "name": "Localization",
+  "paths": ["web/src/locales/**", "web/src/app/i18n.ts", "server/src/seed/**"],
+  "checks": [
+    "Does every new key exist in both en and ja, with matching placeholders?",
+    "Are Japanese strings natural (not literal translations) and short enough for badges, tabs and buttons?",
+    "Are dates, numbers and relative times formatted through Intl for the active locale?",
+    "Do seeded division and channel names and charters exist in both locales?"
+  ]
+}
