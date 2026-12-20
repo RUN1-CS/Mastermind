@@ -120,7 +120,7 @@ services:
     security_opt: ["no-new-privileges:true"]
 
   db:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: mastermind
       POSTGRES_DB: mastermind
@@ -139,7 +139,7 @@ services:
     restart: unless-stopped
 
   backup:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     entrypoint: ["/bin/sh", "/backup.sh"]
     environment:
       POSTGRES_USER: mastermind
