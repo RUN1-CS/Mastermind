@@ -44,6 +44,8 @@ export interface HarnessOptions {
   bootstrapAdmin?: string;
   allowedDomains?: string[];
   linkByEmail?: boolean;
+  nodeEnv?: "test" | "production";
+  allowInsecureOidc?: boolean;
 }
 
 export async function createHarness(options: HarnessOptions = {}) {
@@ -54,7 +56,8 @@ export async function createHarness(options: HarnessOptions = {}) {
     PUBLIC_URL: "http://localhost",
     DATABASE_URL: database.url,
     MASTER_KEY: masterKey,
-    NODE_ENV: "test",
+    NODE_ENV: options.nodeEnv ?? "test",
+    ...(options.allowInsecureOidc ? { OIDC_ALLOW_INSECURE_HTTP: "true" } : {}),
     ...(options.bootstrapAdmin
       ? { BOOTSTRAP_ADMIN_EMAIL: options.bootstrapAdmin }
       : {}),

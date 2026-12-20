@@ -28,7 +28,7 @@ import { getUser, listUsers, setDisabled } from "../../db/users.ts";
 import { AppError } from "../../errors.ts";
 import type { AppEnv, Services } from "../../services.ts";
 import { requirePermission } from "../auth/guards.ts";
-import { discover } from "../auth/oidc.ts";
+import { discover, explainDiscoveryError } from "../auth/oidc.ts";
 import { conflictOnDuplicate, readJson } from "../organization/routes.ts";
 
 const toProvider = (row: ProviderRow): OidcProvider => ({
@@ -221,7 +221,7 @@ export function adminRoutes(services: Services) {
       const config = await discover(services, provider, true);
       return c.json({ ok: true, issuer: config.serverMetadata().issuer });
     } catch (error) {
-      return c.json({ ok: false, message: (error as Error).message });
+      return c.json({ ok: false, message: explainDiscoveryError(error) });
     }
   });
 

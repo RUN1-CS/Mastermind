@@ -76,6 +76,7 @@ const commands = computed<Command[]>(() => {
   }
   const admin: Array<[string, string, string]> = [
     ["admin-organization", "division.manage", "nav.adminOrganization"],
+    ["admin-integrations", "integrations.manage", "nav.adminIntegrations"],
     ["admin-access", "access.manage", "nav.adminAccess"],
     ["admin-identity", "access.manage", "nav.adminIdentity"],
   ];

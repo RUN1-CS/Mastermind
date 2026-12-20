@@ -12,7 +12,8 @@
     "adminAccess": "メンバーとロール",
     "adminIdentity": "サインインプロバイダー",
     "menu": "メニュー",
-    "closeMenu": "メニューを閉じる"
+    "closeMenu": "メニューを閉じる",
+    "adminIntegrations": "Git連携"
   },
   "controls": {
     "language": "言語",
@@ -90,7 +91,9 @@
     "emptyTitle": "Gitのデータはまだありません",
     "emptyBody": "GitHubまたはGiteaを接続すると、この部門のプルリクエスト、イシュー、メトリクスがここに表示されます。",
     "channelsEmpty": "この部門にはまだチャンネルがありません。",
-    "notFound": "このアドレスに該当する部門はありません。"
+    "notFound": "このアドレスに該当する部門はありません。",
+    "widgetsTitle": "この表示はまだありません",
+    "widgetsBody": "この部門のダッシュボードのウィジェットとメトリクスは今後のリリースで追加されます。プルリクエストとイシューは現在ご利用いただけます。"
   },
   "channel": {
     "charter": "チャンネルの目的",
@@ -118,5 +121,45 @@
     "title": "アクセス権がありません",
     "body": "お使いのロールにはこのページが含まれていません。必要な場合は管理者に相談してください。",
     "back": "概要に戻る"
+  },
+  "lists": {
+    "search": "タイトルを検索",
+    "state": "状態",
+    "stateAll": "すべて",
+    "stateOpen": "オープン",
+    "stateDraft": "ドラフト",
+    "stateMerged": "マージ済み",
+    "stateClosed": "クローズ",
+    "colTitle": "タイトル",
+    "colRepo": "リポジトリ",
+    "colAuthor": "作成者",
+    "colChecks": "チェック",
+    "colSize": "規模",
+    "colUpdated": "更新",
+    "colLabels": "ラベル",
+    "colAssignees": "担当者",
+    "openOf": "全{total}件中 {open}件がオープン",
+    "synced": "{time}に同期",
+    "neverSynced": "まだ同期されていません",
+    "loadMore": "さらに読み込む",
+    "loading": "読み込み中…",
+    "noItemsTitle": "表示する項目がありません",
+    "noMatches": "条件に一致する項目がありません。",
+    "emptyPrs": "プルリクエストはまだありません。管理者がGitHubまたはGiteaを接続し、この部門にリポジトリを割り当てる必要があります。",
+    "emptyIssues": "イシューはまだありません。管理者がGitHubまたはGiteaを接続し、この部門にリポジトリを割り当てる必要があります。",
+    "setupLink": "Git連携を開く",
+    "checksNone": "チェックなし",
+    "checksTitle": "成功 {passing}、失敗 {failing}、実行中 {pending}",
+    "noteStatuses": "{provider}ではCIがチェックランではなくコミットステータスとして報告されるため、表示されるチェックはより簡易的です。",
+    "noReviewers": "レビュアーなし",
+    "reviewApproved": "承認",
+    "reviewChanges": "変更を依頼",
+    "reviewCommented": "コメント",
+    "reviewPending": "レビュー依頼中",
+    "reviewDismissed": "却下",
+    "providerGithub": "GitHub",
+    "providerGitea": "Gitea",
+    "files": "{count}ファイル",
+    "ago": "{value}"
   }
 }

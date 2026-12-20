@@ -13,6 +13,7 @@ import { AppError } from "./errors.ts";
 import { adminRoutes } from "./modules/admin/routes.ts";
 import { authMiddleware, csrfMiddleware } from "./modules/auth/session.ts";
 import { authRoutes } from "./modules/auth/routes.ts";
+import { integrationRoutes } from "./modules/integrations/routes.ts";
 import { organizationRoutes } from "./modules/organization/routes.ts";
 import type { AppEnv, Services } from "./services.ts";
 
@@ -87,6 +88,7 @@ export function createApp(deps: AppDeps) {
     api.route("/", authRoutes(deps.services));
     api.route("/", organizationRoutes(deps.services));
     api.route("/", adminRoutes(deps.services));
+    api.route("/", integrationRoutes(deps.services));
     app.route("/api/v1", api);
   }
 

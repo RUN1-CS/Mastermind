@@ -68,6 +68,14 @@ describe("loadConfig", () => {
     expect(config.OIDC_CLIENT_ID).toBe("mastermind");
   });
 
+  it("keeps plain-http identity providers off unless asked", () => {
+    expect(loadConfig(base).OIDC_ALLOW_INSECURE_HTTP).toBe(false);
+    expect(
+      loadConfig({ ...base, OIDC_ALLOW_INSECURE_HTTP: "true" })
+        .OIDC_ALLOW_INSECURE_HTTP,
+    ).toBe(true);
+  });
+
   it("treats empty optional values as unset", () => {
     const config = loadConfig({
       ...base,

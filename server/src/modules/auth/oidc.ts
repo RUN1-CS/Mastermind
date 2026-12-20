@@ -41,6 +41,15 @@ export class SignInError extends Error {
   }
 }
 
+/** Turns a low-level discovery failure into something an operator can act on. */
+export function explainDiscoveryError(error: unknown): string {
+  const code = (error as { cause?: { code?: string } } | null)?.cause?.code;
+  if (code === "OAUTH_HTTP_REQUEST_FORBIDDEN") {
+    return "The identity provider address starts with http://. Use https://, or on a private network you fully trust set OIDC_ALLOW_INSECURE_HTTP=true.";
+  }
+  return error instanceof Error ? error.message : String(error);
+}
+
 export function redirectUri(services: Services, providerId: string): string {
   return `${new URL(services.config.PUBLIC_URL).origin}/api/v1/auth/oidc/${providerId}/callback`;
 }
@@ -63,11 +72,13 @@ export async function discover(
   const secret = provider.client_secret_enc
     ? decryptSecret(provider.client_secret_enc, services.config.MASTER_KEY)
     : undefined;
-  // Plain-http issuers are only tolerated outside production (local identity providers).
-  const options =
-    services.config.NODE_ENV === "production"
-      ? undefined
-      : { execute: [client.allowInsecureRequests] };
+  // Plain http is refused in production unless the operator has explicitly opted in (OIDC_ALLOW_INSECURE_HTTP).
+  const allowInsecure =
+    services.config.NODE_ENV !== "production" ||
+    services.config.OIDC_ALLOW_INSECURE_HTTP;
+  const options = allowInsecure
+    ? { execute: [client.allowInsecureRequests] }
+    : undefined;
   const config = await client.discovery(
     new URL(provider.issuer),
     provider.client_id,
@@ -104,7 +115,7 @@ export async function beginLogin(
     config = await discover(services, provider);
   } catch (error) {
     services.logger.warn(
-      { err: error, provider: providerId },
+      { err: error, provider: providerId, hint: explainDiscoveryError(error) },
       "identity provider discovery failed",
     );
     throw new SignInError(

@@ -22,11 +22,16 @@ function main() {
   }
 
   const logger = createLogger(config);
+  if (config.OIDC_ALLOW_INSECURE_HTTP) {
+    logger.warn(
+      "OIDC_ALLOW_INSECURE_HTTP is on: sign-in traffic to the identity provider is not encrypted. Use only on a network you fully trust.",
+    );
+  }
   const pool = createPool(config);
   const closers: Array<() => Promise<void>> = [];
+  const services = createServices(config, pool, logger);
 
   if (config.ROLE === "api" || config.ROLE === "all") {
-    const services = createServices(config, pool, logger);
     void ensureBootstrapProvider(services).catch((error) =>
       logger.error(
         { err: error },
@@ -49,7 +54,7 @@ function main() {
   }
 
   if (config.ROLE === "worker" || config.ROLE === "all") {
-    const worker: WorkerHandle = startWorker(logger);
+    const worker: WorkerHandle = startWorker(services);
     closers.push(() => worker.stop());
   }
 

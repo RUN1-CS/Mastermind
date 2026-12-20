@@ -25,6 +25,22 @@ docker compose run --rm api node dist/admin-cli.js grant-admin someone@example.c
 
 There is no password back door.
 
+## Connecting GitHub and Gitea
+
+Use a **dedicated service account** for each provider, not a person's account, so the connection survives people leaving.
+
+1. **Create a token.**
+   - _Gitea:_ sign in as the service account, Settings → Applications → Generate token with read access to repositories, issues and organizations. (Gitea 28 also supports bot accounts.)
+   - _GitHub:_ a fine-grained token with read access to metadata, pull requests, issues and commit statuses or checks for the repositories (or organization) you want. Fine-grained tokens expire, so note the date.
+2. In Mastermind open **Administration → Git connections → Add connection**. Choose the provider, give the server address (`https://github.com` for GitHub.com), paste the token, and optionally limit it to some organizations.
+3. Mastermind checks the token first and shows what the server really supports (for example that Gitea reports CI as commit statuses, not check runs). A rejected token is not saved.
+4. Repositories appear in a minute. **Nothing syncs until you assign a repository to a division** (or switch its sync on). Assigning a primary division starts it. Watching divisions see the repository's work too.
+5. Pull requests and issues show up in the division's tabs. People only see work from divisions they can see.
+
+How it works: every synced repository is checked every `SYNC_INTERVAL_SECONDS` (default 120). The first sync imports every open item plus items closed in the last `SYNC_BACKFILL_DAYS` (default 90); later syncs fetch only what changed. If a provider limits requests, Mastermind waits for the reset and says so on the connection. A rejected token pauses the connection until you replace it. If a server is unreachable, the last data stays visible and the sync retries with a growing delay.
+
+The server making these calls is your Mastermind API, so it must be able to reach the provider's address. Webhooks (instant updates) arrive in a later release; until then expect up to two minutes of delay.
+
 ## Services
 
 | Service | Purpose                                                                             |
@@ -41,19 +57,26 @@ There is no password back door.
 
 Set in `.env`; secrets come from files (`*_FILE` variables) and are never plain environment values. The API validates everything at start and refuses to run on invalid values, printing each problem.
 
-| Variable                                      | Notes                                                                                                                                                               |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PUBLIC_URL`                                  | Required. Used for cookies, redirects and webhook URLs                                                                                                              |
-| `DEFAULT_LOCALE`                              | `en` or `ja`. First-run default; people can still choose                                                                                                            |
-| `ORG_TIMEZONE`                                | IANA name, default `UTC`. SLA deadlines show this zone                                                                                                              |
-| `OIDC_ISSUER`, `OIDC_CLIENT_ID`               | Bootstrap values for the first identity provider; more are managed in Admin. The client secret goes in `secrets/oidc_client_secret`. All three must be set together |
-| `BOOTSTRAP_ADMIN_EMAIL`                       | This email becomes Org Admin on first sign-in                                                                                                                       |
-| `SESSION_IDLE_HOURS`, `SESSION_ABSOLUTE_DAYS` | Sign-out after this much inactivity (default 8 hours) or this long in total (default 7 days). Disabling a person ends their sessions immediately                    |
-| `LOG_LEVEL`                                   | `fatal` to `trace`, or `silent`. JSON logs go to stdout                                                                                                             |
+| Variable                                                      | Notes                                                                                                                                                               |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUBLIC_URL`                                                  | Required. Used for cookies, redirects and webhook URLs                                                                                                              |
+| `DEFAULT_LOCALE`                                              | `en` or `ja`. First-run default; people can still choose                                                                                                            |
+| `ORG_TIMEZONE`                                                | IANA name, default `UTC`. SLA deadlines show this zone                                                                                                              |
+| `OIDC_ISSUER`, `OIDC_CLIENT_ID`                               | Bootstrap values for the first identity provider; more are managed in Admin. The client secret goes in `secrets/oidc_client_secret`. All three must be set together |
+| `BOOTSTRAP_ADMIN_EMAIL`                                       | This email becomes Org Admin on first sign-in                                                                                                                       |
+| `SYNC_INTERVAL_SECONDS`, `SYNC_BACKFILL_DAYS`, `SYNC_ENABLED` | How often repositories are checked (default 120 s), how far back to import closed items (default 90 days), and a switch to turn the sync off on a worker            |
+| `SESSION_IDLE_HOURS`, `SESSION_ABSOLUTE_DAYS`                 | Sign-out after this much inactivity (default 8 hours) or this long in total (default 7 days). Disabling a person ends their sessions immediately                    |
+| `LOG_LEVEL`                                                   | `fatal` to `trace`, or `silent`. JSON logs go to stdout                                                                                                             |
 
 ### Identity provider
 
 Any OIDC provider works. Register the redirect URI `<PUBLIC_URL>/api/v1/auth/oidc/<provider id>/callback`. The issuer URL must be exactly the address browsers see: do not use a container-internal host name.
+
+### Identity provider on plain http
+
+Production refuses `http://` identity providers, with the log line "only requests to HTTPS are allowed". The better fix is to serve the provider over HTTPS. If that is impossible and the network between Mastermind and the provider is one you fully control, set `OIDC_ALLOW_INSECURE_HTTP=true` in `.env` and recreate `api` and `worker`. The API then logs a warning at every start.
+
+Be aware of what this gives up: the client secret and sign-in responses travel unencrypted, and anyone who can intercept traffic between Mastermind and the provider could substitute their own signing keys and sign in as any user, including an admin. Do not use it across the internet or a shared network.
 
 ### Private certificate authority
 
@@ -95,5 +118,7 @@ Practise a restore before you need one.
 | Overview shows "The API did not respond"           | `docker compose logs api`; usually invalid configuration, printed at start                                                                                       |
 | Database shows running, migrations "Pending"       | `docker compose logs migrate`; the api reports not ready until every migration is applied                                                                        |
 | `api` exits immediately                            | A required variable or secret is missing or malformed; the log lists each one                                                                                    |
+| A connection shows "Token rejected"                | The token expired or lost access. Edit the connection and paste a new one; syncing resumes at once                                                               |
+| A repository is listed but nothing syncs           | It has no primary division yet. Assign one under Git connections                                                                                                 |
 | Sign-in redirects back with "email already exists" | The same address signed in through a different provider. Linking by verified email is off by default; turn it on for that provider only if it verifies addresses |
 | Sign-in fails with an issuer error                 | `OIDC_ISSUER` does not match the issuer the provider reports, or a private CA is not trusted                                                                     |

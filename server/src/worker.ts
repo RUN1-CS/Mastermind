@@ -1,17 +1,27 @@
-import type { Logger } from "pino";
+import type { Services } from "./services.ts";
+import { startSyncScheduler } from "./modules/integrations/scheduler.ts";
 
 export interface WorkerHandle {
   stop: () => Promise<void>;
 }
 
 /**
- * Job runner. Phase 0 has no jobs yet: the sync, ingest, reconciliation, metrics and digest
- * handlers register here in later phases (PostgreSQL-backed queue).
+ * Background work. Phase 2: the polling sync scheduler. Webhook ingest, reconciliation, metrics and
+ * digests register here in later phases.
  */
-export function startWorker(logger: Logger): WorkerHandle {
-  logger.info("worker started (no job handlers registered yet)");
+export function startWorker(services: Services): WorkerHandle {
+  const { logger, config } = services;
+  const sync = config.SYNC_ENABLED ? startSyncScheduler(services) : null;
+  logger.info(
+    {
+      sync: config.SYNC_ENABLED,
+      intervalSeconds: config.SYNC_INTERVAL_SECONDS,
+    },
+    "worker started",
+  );
   return {
     stop: async () => {
+      await sync?.stop();
       logger.info("worker stopped");
     },
   };

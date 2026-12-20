@@ -104,6 +104,13 @@ export function createAppRouter(history: RouterHistory, i18n: AppI18n) {
                 component: () => import("@/features/admin/AccessView.vue"),
               },
               {
+                path: "admin/integrations",
+                name: "admin-integrations",
+                meta: { permission: "integrations.manage" },
+                component: () =>
+                  import("@/features/admin/IntegrationsView.vue"),
+              },
+              {
                 path: "admin/identity",
                 name: "admin-identity",
                 meta: { permission: "access.manage" },

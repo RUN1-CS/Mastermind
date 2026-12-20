@@ -12,7 +12,8 @@
     "adminAccess": "People and roles",
     "adminIdentity": "Sign-in providers",
     "menu": "Menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "adminIntegrations": "Git connections"
   },
   "controls": {
     "language": "Language",
@@ -90,7 +91,9 @@
     "emptyTitle": "No Git data yet",
     "emptyBody": "Pull requests, issues and metrics for this division appear here once GitHub or Gitea is connected.",
     "channelsEmpty": "This division has no channels yet.",
-    "notFound": "There is no division with this address."
+    "notFound": "There is no division with this address.",
+    "widgetsTitle": "This view is not built yet",
+    "widgetsBody": "Dashboard widgets and metrics for this division arrive in a later release. Pull requests and issues are available now."
   },
   "channel": {
     "charter": "Channel charter",
@@ -118,5 +121,45 @@
     "title": "You do not have access",
     "body": "Your role does not include this page. Ask an administrator if you need it.",
     "back": "Back to the overview"
+  },
+  "lists": {
+    "search": "Search titles",
+    "state": "State",
+    "stateAll": "All",
+    "stateOpen": "Open",
+    "stateDraft": "Draft",
+    "stateMerged": "Merged",
+    "stateClosed": "Closed",
+    "colTitle": "Title",
+    "colRepo": "Repository",
+    "colAuthor": "Author",
+    "colChecks": "Checks",
+    "colSize": "Size",
+    "colUpdated": "Updated",
+    "colLabels": "Labels",
+    "colAssignees": "Assignees",
+    "openOf": "{open} open of {total}",
+    "synced": "Synced {time}",
+    "neverSynced": "Not synced yet",
+    "loadMore": "Load more",
+    "loading": "Loading…",
+    "noItemsTitle": "Nothing to show",
+    "noMatches": "No items match these filters.",
+    "emptyPrs": "No pull requests yet. An administrator needs to connect GitHub or Gitea and assign repositories to this division.",
+    "emptyIssues": "No issues yet. An administrator needs to connect GitHub or Gitea and assign repositories to this division.",
+    "setupLink": "Open Git connections",
+    "checksNone": "No checks",
+    "checksTitle": "{passing} passing, {failing} failing, {pending} pending",
+    "noteStatuses": "{provider} reports CI as commit statuses, not check runs, so the checks shown for it are simpler.",
+    "noReviewers": "No reviewers",
+    "reviewApproved": "approved",
+    "reviewChanges": "requested changes",
+    "reviewCommented": "commented",
+    "reviewPending": "review requested",
+    "reviewDismissed": "dismissed",
+    "providerGithub": "GitHub",
+    "providerGitea": "Gitea",
+    "files": "{count} files",
+    "ago": "{value}"
   }
 }

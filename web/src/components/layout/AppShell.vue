@@ -241,6 +241,13 @@ async function signOut() {
               >{{ t("nav.adminOrganization") }}</RouterLink
             >
           </li>
+          <li v-if="auth.allowsAnywhere('integrations.manage')">
+            <RouterLink
+              class="mm-nav-link"
+              :to="{ name: 'admin-integrations', params: { locale } }"
+              >{{ t("nav.adminIntegrations") }}</RouterLink
+            >
+          </li>
           <li v-if="auth.allowsAnywhere('access.manage')">
             <RouterLink
               class="mm-nav-link"

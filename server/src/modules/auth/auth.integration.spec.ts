@@ -318,3 +318,41 @@ describe.skipIf(!TEST_DATABASE_URL)("provider rules", () => {
     }
   });
 });
+
+describe.skipIf(!TEST_DATABASE_URL)("identity provider over plain http", () => {
+  it("is refused in production by default, with a clear hint for the operator", async () => {
+    const h = await createHarness({ nodeEnv: "production" });
+    try {
+      const login = await h.app.request("/api/v1/auth/oidc/mock/login");
+      expect(login.status).toBe(302);
+      expect(login.headers.get("location")).toBe(
+        "/login?error=provider_unavailable",
+      );
+      const admin = await h
+        .signIn({ sub: "x", email: "x@example.com" })
+        .catch(() => null);
+      expect(admin?.cookie ?? "").toBe("");
+    } finally {
+      await h.close();
+    }
+  });
+
+  it("works in production once the operator explicitly opts in", async () => {
+    const h = await createHarness({
+      nodeEnv: "production",
+      allowInsecureOidc: true,
+    });
+    try {
+      const result = await h.signIn({
+        sub: "x",
+        email: "x@example.com",
+        email_verified: true,
+        name: "X",
+      });
+      expect(result.location).toBe("/");
+      expect(result.cookie).toMatch(/^mm_session=/);
+    } finally {
+      await h.close();
+    }
+  });
+});

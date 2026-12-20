@@ -52,8 +52,13 @@ const EnvSchema = z.object({
   TRUSTED_PROXY: booleanFromString.default(false),
   SESSION_IDLE_HOURS: z.coerce.number().positive().default(8),
   SESSION_ABSOLUTE_DAYS: z.coerce.number().positive().default(7),
+  SYNC_ENABLED: booleanFromString.default(true),
+  SYNC_INTERVAL_SECONDS: z.coerce.number().int().min(10).default(120),
+  SYNC_BACKFILL_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
   MIGRATIONS_DIR: z.string().default("./migrations"),
   /** Bootstrap values for the first OIDC provider; later providers are managed in Admin. */
+  /** Lets sign-in talk to an identity provider over plain http. Only for a private network you fully trust. */
+  OIDC_ALLOW_INSECURE_HTTP: booleanFromString.default(false),
   OIDC_ISSUER: z.preprocess(emptyToUndefined, z.url().optional()),
   OIDC_CLIENT_ID: z.preprocess(emptyToUndefined, z.string().optional()),
   OIDC_CLIENT_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),

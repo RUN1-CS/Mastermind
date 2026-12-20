@@ -1,0 +1,199 @@
+import { makeEntityId } from "@mastermind/contracts";
+import {
+  createAdapter,
+  type GitProviderAdapter,
+} from "../../adapters/index.ts";
+import { RateLimitError } from "../../adapters/http.ts";
+import { latestReviewStates } from "../../adapters/reviews.ts";
+import type { RemoteIssue, RemotePull } from "../../adapters/types.ts";
+import { decryptSecret } from "../../crypto.ts";
+import {
+  finishRepoSync,
+  patchConnection,
+  repoKey,
+  upsertDiscoveredRepos,
+  upsertIssue,
+  upsertPull,
+  type ConnectionRow,
+  type RepoRow,
+} from "../../db/integrations.ts";
+import type { Services } from "../../services.ts";
+
+export function adapterFor(
+  services: Services,
+  conn: ConnectionRow,
+): GitProviderAdapter {
+  return createAdapter(conn.kind, {
+    baseUrl: conn.base_url,
+    token: decryptSecret(conn.token_enc, services.config.MASTER_KEY),
+  });
+}
+
+/** Runs async work over a list with a small concurrency limit. */
+export async function mapLimit<T>(
+  items: T[],
+  limit: number,
+  work: (item: T) => Promise<void>,
+): Promise<void> {
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) await work(items[next++]!);
+    }),
+  );
+}
+
+const CLOSING = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b/gi;
+export const linkedIssueNumbers = (body: string): number[] => [
+  ...new Set([...body.matchAll(CLOSING)].map((m) => Number(m[1]))),
+];
+
+export async function discoverRepositories(
+  services: Services,
+  conn: ConnectionRow,
+): Promise<number> {
+  const remote = await adapterFor(services, conn).listRepositories(conn.orgs);
+  await upsertDiscoveredRepos(services.pool, conn, remote);
+  return remote.length;
+}
+
+export interface RepoSyncResult {
+  pulls: number;
+  issues: number;
+}
+
+/**
+ * One pass over a repository. The first pass takes every open item plus anything closed inside the
+ * backfill window; later passes take only what changed since the cursor (with a small overlap).
+ * Items that cannot be fully read are skipped and retried next pass, and the cursor does not advance past them.
+ */
+export async function syncRepository(
+  services: Services,
+  conn: ConnectionRow,
+  repo: RepoRow,
+): Promise<RepoSyncResult & { failures: number; startedAt: Date }> {
+  const adapter = adapterFor(services, conn);
+  const ref = { owner: repo.owner, name: repo.name };
+  const startedAt = new Date();
+  const overlapMs = 5 * 60_000;
+  const backfill = new Date(
+    Date.now() - services.config.SYNC_BACKFILL_DAYS * 86_400_000,
+  );
+  const key = repoKey(conn, repo.external_id);
+  let failures = 0;
+
+  let pulls: RemotePull[];
+  if (!repo.pr_cursor) {
+    pulls = [
+      ...(await adapter.listPullRequests(ref, {
+        state: "open",
+        updatedSince: null,
+      })),
+      ...(await adapter.listPullRequests(ref, {
+        state: "closed",
+        updatedSince: backfill,
+      })),
+    ];
+  } else {
+    pulls = await adapter.listPullRequests(ref, {
+      state: "all",
+      updatedSince: new Date(repo.pr_cursor.getTime() - overlapMs),
+    });
+  }
+  await mapLimit(pulls, 4, async (p) => {
+    try {
+      const [stats, reviews, checks] = await Promise.all([
+        adapter.getPullStats(ref, p.number),
+        adapter.listReviews(ref, p.number),
+        adapter.getChecks(ref, p.headSha),
+      ]);
+      await upsertPull(services.pool, {
+        id: makeEntityId({
+          provider: conn.kind,
+          repoId: key,
+          number: p.number,
+        }),
+        repoId: repo.id,
+        number: p.number,
+        title: p.title,
+        author: p.author,
+        state: p.merged
+          ? "merged"
+          : p.state === "closed"
+            ? "closed"
+            : p.draft
+              ? "draft"
+              : "open",
+        labels: p.labels,
+        milestone: p.milestone,
+        reviewers: latestReviewStates(reviews, p.requestedReviewers),
+        checks: {
+          total: checks.total,
+          passing: checks.passing,
+          failing: checks.failing,
+          pending: checks.pending,
+        },
+        checksSource: checks.source,
+        additions: stats.additions,
+        deletions: stats.deletions,
+        changedFiles: stats.changedFiles,
+        linkedIssueNumbers: linkedIssueNumbers(p.body),
+        headSha: p.headSha,
+        url: p.url,
+        createdAt: p.createdAt,
+        updatedAt: p.updatedAt,
+        mergedAt: p.mergedAt,
+        closedAt: p.closedAt,
+      });
+    } catch (error) {
+      if (error instanceof RateLimitError) throw error; // stop the whole pass; the scheduler waits for the reset
+      failures++;
+      services.logger.warn(
+        { err: error, repo: repo.id, pull: p.number },
+        "skipped a pull request that could not be read completely",
+      );
+    }
+  });
+
+  let issues: RemoteIssue[];
+  if (!repo.issue_cursor) {
+    issues = [
+      ...(await adapter.listIssues(ref, { state: "open", updatedSince: null })),
+      ...(await adapter.listIssues(ref, {
+        state: "closed",
+        updatedSince: backfill,
+      })),
+    ];
+  } else {
+    issues = await adapter.listIssues(ref, {
+      state: "all",
+      updatedSince: new Date(repo.issue_cursor.getTime() - overlapMs),
+    });
+  }
+  for (const i of issues) {
+    await upsertIssue(services.pool, {
+      id: makeEntityId({ provider: conn.kind, repoId: key, number: i.number }),
+      repoId: repo.id,
+      number: i.number,
+      title: i.title,
+      author: i.author,
+      assignees: i.assignees,
+      state: i.state,
+      labels: i.labels,
+      milestone: i.milestone,
+      url: i.url,
+      createdAt: i.createdAt,
+      updatedAt: i.updatedAt,
+      closedAt: i.closedAt,
+    });
+  }
+
+  const remaining = adapter.rateLimitRemaining();
+  if (remaining !== null)
+    await patchConnection(services.pool, conn.id, {
+      rate_limit_remaining: remaining,
+    });
+  return { pulls: pulls.length, issues: issues.length, failures, startedAt };
+}
+
+export { finishRepoSync };

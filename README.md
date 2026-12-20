@@ -2,7 +2,7 @@
 
 A Teams-style workspace for an IT organization: division hubs, channels and threads around pull requests, issues, security alerts and metrics from GitHub and Gitea. English and Japanese.
 
-The full design is in the design specification document. This repository contains **Phase 0 (foundation)** and **Phase 1 (sign-in, access and organization)**: OIDC sign-in with cookie sessions, roles and permissions, configurable divisions and channels seeded with defaults, the app shell with command palette, and the admin screens for them. Git data, dashboards, threads and notifications come in later phases.
+The full design is in the design specification document. This repository contains **Phase 0 (foundation)**, **Phase 1 (sign-in, access and organization)** and **Phase 2 (Git connections)**: OIDC sign-in with cookie sessions, roles and permissions, configurable divisions and channels seeded with defaults, the app shell with command palette, and the admin screens for them. Phase 2 adds GitHub and Gitea connections with a token vault and capability probing, polling sync, and real pull request and issue lists per division. Webhooks, dashboards and metrics, threads and notifications come in later phases.
 
 ## Layout
 
@@ -43,7 +43,7 @@ Run the database-backed tests too by pointing at any PostgreSQL where you can cr
 TEST_DATABASE_URL=postgres://mastermind:mastermind@localhost:5432/postgres pnpm test
 ```
 
-Without `TEST_DATABASE_URL` those tests are skipped. Sign-in is tested against a built-in mock identity provider that signs real ID tokens.
+Without `TEST_DATABASE_URL` those tests are skipped. Tests against a real Gitea also run when `TEST_GITEA_URL` and `TEST_GITEA_TOKEN` are set; `scripts/seed-test-gitea.sh` prepares a fresh Gitea with the data they expect. Sign-in is tested against a built-in mock identity provider that signs real ID tokens.
 
 Checks (also run in CI):
 

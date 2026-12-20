@@ -3,6 +3,8 @@ import { computed, watchEffect } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import EmptyState from "@/components/ui/EmptyState.vue";
+import IssueList from "@/features/work/IssueList.vue";
+import PullRequestList from "@/features/work/PullRequestList.vue";
 import { divisionIcon } from "@/shared/icons";
 import { useLocalized } from "@/shared/useLocalized";
 import { useWorkspace } from "./useWorkspace";
@@ -118,10 +120,12 @@ watchEffect(() => {
           <EmptyState :title="t('hub.channelsEmpty')" />
         </li>
       </ul>
+      <PullRequestList v-else-if="tab === 'prs'" :division-id="division.id" />
+      <IssueList v-else-if="tab === 'issues'" :division-id="division.id" />
       <EmptyState
         v-else
-        :title="t('hub.emptyTitle')"
-        :body="t('hub.emptyBody')"
+        :title="t('hub.widgetsTitle')"
+        :body="t('hub.widgetsBody')"
       />
     </section>
   </article>
