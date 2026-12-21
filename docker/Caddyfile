@@ -1,17 +1,20 @@
 # One public origin for the web app, the API and webhooks.
 # SITE_ADDRESS examples: mastermind.example.com (automatic HTTPS), or http://localhost for a local trial.
 {$SITE_ADDRESS:http://localhost} {
-	encode zstd gzip
-
 	header {
 		-Server
 	}
 
-	# API and server-sent events. Buffering is off so live updates arrive immediately.
-	handle /api/* {
+	# The live-update stream must reach the browser immediately: no compression, no buffering.
+	handle /api/v1/stream {
 		reverse_proxy api:3000 {
 			flush_interval -1
 		}
+	}
+
+	handle /api/* {
+		encode zstd gzip
+		reverse_proxy api:3000
 	}
 
 	# Provider webhooks (GitHub, Gitea). Small bodies only.
@@ -23,6 +26,7 @@
 	}
 
 	handle {
+		encode zstd gzip
 		reverse_proxy web:8080
 	}
 }

@@ -71,6 +71,7 @@ export async function syncRepository(
   services: Services,
   conn: ConnectionRow,
   repo: RepoRow,
+  options: { full?: boolean } = {},
 ): Promise<RepoSyncResult & { failures: number; startedAt: Date }> {
   const adapter = adapterFor(services, conn);
   const ref = { owner: repo.owner, name: repo.name };
@@ -81,9 +82,12 @@ export async function syncRepository(
   );
   const key = repoKey(conn, repo.external_id);
   let failures = 0;
+  // A full pass ignores the cursors: it re-reads every open item, which is how drift and deletions are caught.
+  const prCursor = options.full ? null : repo.pr_cursor;
+  const issueCursor = options.full ? null : repo.issue_cursor;
 
   let pulls: RemotePull[];
-  if (!repo.pr_cursor) {
+  if (!prCursor) {
     pulls = [
       ...(await adapter.listPullRequests(ref, {
         state: "open",
@@ -97,7 +101,7 @@ export async function syncRepository(
   } else {
     pulls = await adapter.listPullRequests(ref, {
       state: "all",
-      updatedSince: new Date(repo.pr_cursor.getTime() - overlapMs),
+      updatedSince: new Date(prCursor.getTime() - overlapMs),
     });
   }
   await mapLimit(pulls, 4, async (p) => {
@@ -156,7 +160,7 @@ export async function syncRepository(
   });
 
   let issues: RemoteIssue[];
-  if (!repo.issue_cursor) {
+  if (!issueCursor) {
     issues = [
       ...(await adapter.listIssues(ref, { state: "open", updatedSince: null })),
       ...(await adapter.listIssues(ref, {
@@ -167,7 +171,7 @@ export async function syncRepository(
   } else {
     issues = await adapter.listIssues(ref, {
       state: "all",
-      updatedSince: new Date(repo.issue_cursor.getTime() - overlapMs),
+      updatedSince: new Date(issueCursor.getTime() - overlapMs),
     });
   }
   for (const i of issues) {

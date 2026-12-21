@@ -4,6 +4,7 @@ import { ConfigError, loadConfig } from "./config.ts";
 import { createPool, migrationsCurrent, pingDatabase } from "./db/pool.ts";
 import { createLogger } from "./logger.ts";
 import { ensureBootstrapProvider } from "./modules/auth/bootstrap.ts";
+import { createEventBus } from "./modules/stream/bus.ts";
 import { createServices } from "./services.ts";
 import { startWorker, type WorkerHandle } from "./worker.ts";
 
@@ -38,10 +39,14 @@ function main() {
         "could not set up the bootstrap identity provider",
       ),
     );
+    const bus = createEventBus(services);
+    bus.start();
+    closers.push(() => bus.stop());
     const app = createApp({
       version: VERSION,
       logger,
       services,
+      bus,
       checks: {
         database: () => pingDatabase(pool),
         migrations: () => migrationsCurrent(pool, config.MIGRATIONS_DIR),

@@ -62,7 +62,12 @@
     "archived": "アーカイブ済み",
     "loading": "読み込み中…",
     "error": "問題が発生しました。",
-    "retry": "もう一度試す"
+    "retry": "もう一度試す",
+    "live": "ライブ",
+    "connecting": "接続中…",
+    "reconnecting": "再接続中…",
+    "liveTitle": "変更はリアルタイムで反映されます",
+    "offlineTitle": "ライブ更新は一時停止中です。データは1分ごとに更新されます。"
   },
   "login": {
     "title": "Mastermindにサインイン",
@@ -160,6 +165,7 @@
     "providerGithub": "GitHub",
     "providerGitea": "Gitea",
     "files": "{count}ファイル",
-    "ago": "{value}"
+    "ago": "{value}",
+    "stale": "このデータは古い可能性があります。最後の同期は{time}です。"
   }
 }

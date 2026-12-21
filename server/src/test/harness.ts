@@ -7,6 +7,9 @@ import { loadConfig } from "../config.ts";
 import { encryptSecret } from "../crypto.ts";
 import { upsertProvider } from "../db/oidc.ts";
 import { seedDefaults } from "../db/seed.ts";
+import { serve } from "@hono/node-server";
+import type { AddressInfo } from "node:net";
+import { createEventBus } from "../modules/stream/bus.ts";
 import { createServices } from "../services.ts";
 import { startMockIdp } from "./mock-idp.ts";
 
@@ -84,10 +87,13 @@ export async function createHarness(options: HarnessOptions = {}) {
     database.pool,
     pino({ level: "silent" }),
   );
+  const bus = createEventBus(services);
+  bus.start();
   const app = createApp({
     version: "test",
     logger: services.logger,
     services,
+    bus,
     checks: { database: async () => true, migrations: async () => true },
   });
 
@@ -134,14 +140,36 @@ export async function createHarness(options: HarnessOptions = {}) {
     };
   }
 
+  /** Serves the app on a real port, for tests where an outside server (Gitea) has to call it. */
+  const servers: Array<ReturnType<typeof serve>> = [];
+  async function serveHttp(): Promise<{ origin: string }> {
+    const server = serve({ fetch: app.fetch, port: 0, hostname: "127.0.0.1" });
+    servers.push(server);
+    await new Promise<void>((resolve) =>
+      server.once("listening", () => resolve()),
+    );
+    return {
+      origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    };
+  }
+
   return {
     app,
     services,
+    bus,
     pool: database.pool,
     idp,
     signIn,
     api,
+    serveHttp,
     close: async () => {
+      for (const server of servers) {
+        (
+          server as unknown as { closeAllConnections?: () => void }
+        ).closeAllConnections?.();
+        await new Promise<void>((r) => server.close(() => r()));
+      }
+      await bus.stop();
       await idp.close();
       await database.drop();
     },

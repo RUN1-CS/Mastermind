@@ -62,7 +62,12 @@
     "archived": "Archived",
     "loading": "Loading…",
     "error": "Something went wrong.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "live": "Live",
+    "connecting": "Connecting…",
+    "reconnecting": "Reconnecting…",
+    "liveTitle": "Changes appear here as they happen",
+    "offlineTitle": "Live updates are paused. Data refreshes every minute."
   },
   "login": {
     "title": "Sign in to Mastermind",
@@ -160,6 +165,7 @@
     "providerGithub": "GitHub",
     "providerGitea": "Gitea",
     "files": "{count} files",
-    "ago": "{value}"
+    "ago": "{value}",
+    "stale": "This data may be out of date: the last sync was {time}."
   }
 }

@@ -28,16 +28,20 @@ export interface ConnectionRow {
   paused_until: Date | null;
   rate_limit_remaining: number | null;
   repos_discovered_at: Date | null;
+  webhook_secret_enc: string | null;
+  last_webhook_at: Date | null;
 }
 export type ConnectionAdminRow = ConnectionRow & {
   repo_count: number;
   syncing_repo_count: number;
+  oldest_sync_at: Date | null;
 };
 
 export async function listConnections(db: Db): Promise<ConnectionAdminRow[]> {
   const { rows } = await db.query<ConnectionAdminRow>(
     `select c.*, (select count(*)::int from repositories r where r.connection_id = c.id and not r.gone) as repo_count,
-            (select count(*)::int from repositories r where r.connection_id = c.id and r.sync_enabled and not r.gone) as syncing_repo_count
+            (select count(*)::int from repositories r where r.connection_id = c.id and r.sync_enabled and not r.gone) as syncing_repo_count,
+            (select min(r.last_synced_at) from repositories r where r.connection_id = c.id and r.sync_enabled and not r.gone) as oldest_sync_at
        from connections c order by lower(c.name)`,
   );
   return rows;
@@ -139,6 +143,8 @@ export interface RepoRow {
   issue_cursor: Date | null;
   last_synced_at: Date | null;
   last_error: string | null;
+  resync_requested: boolean;
+  last_full_sync_at: Date | null;
 }
 
 export async function upsertDiscoveredRepos(
@@ -196,8 +202,8 @@ export interface AdminRepoRow extends RepoRow {
 export async function listAdminRepos(db: Db, connectionId?: string) {
   const { rows } = await db.query<AdminRepoRow>(
     `select r.*, c.kind,
-            (select count(*)::int from pull_requests p where p.repo_id = r.id and p.state in ('open','draft')) as open_prs,
-            (select count(*)::int from issues i where i.repo_id = r.id and i.state = 'open') as open_issues
+            (select count(*)::int from pull_requests p where p.repo_id = r.id and p.deleted_at is null and p.state in ('open','draft')) as open_prs,
+            (select count(*)::int from issues i where i.repo_id = r.id and i.deleted_at is null and i.state = 'open') as open_issues
        from repositories r join connections c on c.id = r.connection_id
       where not r.gone and ($1::uuid is null or r.connection_id = $1) order by lower(r.owner), lower(r.name)`,
     [connectionId ?? null],
@@ -247,7 +253,7 @@ export async function requestSyncNow(db: Db, id: string): Promise<boolean> {
 /** Claims repositories that are due, so two worker processes never sync the same one. */
 export async function claimDueRepos(db: Db, limit: number) {
   const { rows } = await db.query<RepoRow>(
-    `update repositories r set sync_locked_until = now() + interval '10 minutes'
+    `update repositories r set sync_locked_until = now() + interval '10 minutes', resync_requested = false
       where r.id in (
         select r2.id from repositories r2 join connections c on c.id = r2.connection_id
          where r2.sync_enabled and not r2.gone and c.enabled and c.status <> 'auth_failed'
@@ -263,13 +269,21 @@ export async function finishRepoSync(
   db: Db,
   id: string,
   result:
-    | { ok: true; prCursor: Date; issueCursor: Date; nextAt: Date }
+    | {
+        ok: true;
+        prCursor: Date;
+        issueCursor: Date;
+        nextAt: Date;
+        full: boolean;
+      }
     | { ok: false; error: string; nextAt: Date; countAttempt: boolean },
 ) {
+  // A webhook that arrived during the pass asks for another one straight away.
   if (result.ok) {
     await db.query(
-      `update repositories set pr_cursor = $2, issue_cursor = $3, next_sync_at = $4, last_synced_at = now(), last_error = null, sync_attempts = 0, sync_locked_until = null where id = $1`,
-      [id, result.prCursor, result.issueCursor, result.nextAt],
+      `update repositories set pr_cursor = $2, issue_cursor = $3, next_sync_at = case when resync_requested then now() + interval '2 seconds' else $4 end,
+              last_synced_at = now(), last_full_sync_at = case when $5 then now() else last_full_sync_at end, last_error = null, sync_attempts = 0, sync_locked_until = null where id = $1`,
+      [id, result.prCursor, result.issueCursor, result.nextAt, result.full],
     );
   } else {
     await db.query(
@@ -277,6 +291,59 @@ export async function finishRepoSync(
       [id, result.nextAt, result.error, result.countAttempt ? 1 : 0],
     );
   }
+}
+
+/** Open items this full pass did not see any more were deleted or moved upstream: hide them. */
+export async function hideMissingItems(
+  db: Db,
+  repoId: string,
+  passStartedAt: Date,
+): Promise<number> {
+  const pulls = await db.query(
+    `update pull_requests set deleted_at = now() where repo_id = $1 and deleted_at is null and state in ('open','draft') and synced_at < $2`,
+    [repoId, passStartedAt],
+  );
+  const issues = await db.query(
+    `update issues set deleted_at = now() where repo_id = $1 and deleted_at is null and state = 'open' and synced_at < $2`,
+    [repoId, passStartedAt],
+  );
+  return (pulls.rowCount ?? 0) + (issues.rowCount ?? 0);
+}
+
+export async function recordWebhook(
+  db: Db,
+  d: {
+    connectionId: string;
+    deliveryId: string;
+    event: string;
+    repoExternalId: string | null;
+    outcome: string;
+  },
+): Promise<boolean> {
+  const { rowCount } = await db.query(
+    `insert into webhook_deliveries (connection_id, delivery_id, event, repo_external_id, outcome) values ($1,$2,$3,$4,$5) on conflict do nothing`,
+    [d.connectionId, d.deliveryId, d.event, d.repoExternalId, d.outcome],
+  );
+  return (rowCount ?? 0) > 0;
+}
+export async function purgeOldDeliveries(db: Db) {
+  await db.query(
+    `delete from webhook_deliveries where received_at < now() - interval '7 days'`,
+  );
+}
+
+/** Marks a repository for an immediate pass. Returns its id and division ids when it is being synced. */
+export async function requestResync(
+  db: Db,
+  connectionId: string,
+  externalId: string,
+) {
+  const { rows } = await db.query<{ id: string }>(
+    `update repositories set resync_requested = true, next_sync_at = case when sync_locked_until is null or sync_locked_until < now() then now() else next_sync_at end
+      where connection_id = $1 and external_id = $2 and sync_enabled and not gone returning id`,
+    [connectionId, externalId],
+  );
+  return rows[0]?.id ?? null;
 }
 
 export interface PullRow {
@@ -307,7 +374,7 @@ export async function upsertPull(db: Db, p: PullRow) {
     `insert into pull_requests (id, repo_id, number, title, author, state, labels, milestone, reviewers, checks, checks_source, additions, deletions, changed_files, linked_issue_numbers, head_sha, url, created_at, updated_at, merged_at, closed_at, synced_at)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21, now())
      on conflict (id) do update set title=$4, author=$5, state=$6, labels=$7, milestone=$8, reviewers=$9, checks=$10, checks_source=$11, additions=$12, deletions=$13,
-       changed_files=$14, linked_issue_numbers=$15, head_sha=$16, url=$17, updated_at=$19, merged_at=$20, closed_at=$21, synced_at=now()`,
+       changed_files=$14, linked_issue_numbers=$15, head_sha=$16, url=$17, updated_at=$19, merged_at=$20, closed_at=$21, synced_at=now(), deleted_at=null`,
     [
       p.id,
       p.repoId,
@@ -352,7 +419,7 @@ export async function upsertIssue(db: Db, i: IssueRow) {
   await db.query(
     `insert into issues (id, repo_id, number, title, author, assignees, state, labels, milestone, url, created_at, updated_at, closed_at, synced_at)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13, now())
-     on conflict (id) do update set title=$4, author=$5, assignees=$6, state=$7, labels=$8, milestone=$9, url=$10, updated_at=$12, closed_at=$13, synced_at=now()`,
+     on conflict (id) do update set title=$4, author=$5, assignees=$6, state=$7, labels=$8, milestone=$9, url=$10, updated_at=$12, closed_at=$13, synced_at=now(), deleted_at=null`,
     [
       i.id,
       i.repoId,
@@ -404,7 +471,7 @@ function listWhere(
   params: unknown[],
 ) {
   const where = [
-    `not r.gone and r.sync_enabled and (r.primary_division_id = any($1::uuid[]) or r.watcher_division_ids && $1::uuid[])`,
+    `${table}.deleted_at is null and not r.gone and r.sync_enabled and (r.primary_division_id = any($1::uuid[]) or r.watcher_division_ids && $1::uuid[])`,
   ];
   params.push(f.divisionIds);
   if (f.provider) {

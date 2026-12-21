@@ -156,6 +156,29 @@
     "public": "公開",
     "archived": "アーカイブ済み",
     "confirmDelete": "{name} と、そこから同期したプルリクエストとイシューをすべて削除しますか？",
-    "probeOk": "接続を確認しました。"
+    "probeOk": "接続を確認しました。",
+    "webhook": {
+      "title": "即時更新（Webhook）",
+      "off": "未設定です。変更はポーリングにより約2分以内に反映されます。",
+      "waiting": "シークレットを作成しました。サーバーからの最初のWebhookを待っています。",
+      "receiving": "Webhookを受信中です。最後の受信：{time}。ポーリングは安全確認のみに減速します。",
+      "quiet": "しばらくWebhookがありません（最後：{time}）。ポーリングで補っています。",
+      "setUp": "Webhookを設定",
+      "newSecret": "新しいシークレットを作成",
+      "remove": "削除",
+      "confirmRemove": "この接続のWebhook受信を停止しますか？",
+      "dialogTitle": "サーバーにこのWebhookを追加してください",
+      "once": "シークレットは今だけ表示されます。このウィンドウを閉じる前にコピーしてください。",
+      "url": "ペイロードURL",
+      "secret": "シークレット",
+      "copy": "コピー",
+      "copied": "コピーしました",
+      "events": "送信するイベント",
+      "contentType": "コンテンツタイプ：JSON（application/json）。",
+      "stepsGithub": "GitHub：リポジトリまたは組織の Settings → Webhooks → Add webhook。",
+      "stepsGitea": "Gitea：リポジトリまたは組織の設定 → Webhook → Webhookを追加 → Gitea。アドレスが拒否される場合は、Giteaのwebhook許可ホスト設定でこのアドレスを許可する必要があります。",
+      "reach": "サーバーからこのアドレスに到達できる必要があります。",
+      "done": "完了"
+    }
   }
 }
