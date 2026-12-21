@@ -4,6 +4,8 @@ import { useI18n } from "vue-i18n";
 import type { CapabilityFlags, ProviderKind } from "@mastermind/contracts";
 import { relativeTime } from "./format";
 
+const STALE_AFTER_MS = 10 * 60_000;
+
 const props = defineProps<{
   counts: { open: number; total: number };
   lastSyncedAt: string | null;
@@ -14,6 +16,12 @@ const props = defineProps<{
   showChecksNote?: boolean;
 }>();
 const { t, locale } = useI18n();
+
+const stale = computed(
+  () =>
+    props.lastSyncedAt !== null &&
+    Date.now() - new Date(props.lastSyncedAt).getTime() > STALE_AFTER_MS,
+);
 
 // Say honestly where a provider gives us less: Gitea reports CI as commit statuses, not check runs.
 const statusProviders = computed(() =>
@@ -35,6 +43,13 @@ const statusProviders = computed(() =>
 
 <template>
   <footer class="mt-4 space-y-1 text-[0.8125rem] text-muted">
+    <p
+      v-if="stale && lastSyncedAt"
+      class="rounded-md bg-warning-soft px-3 py-2 text-warning"
+      role="status"
+    >
+      {{ t("lists.stale", { time: relativeTime(lastSyncedAt, locale) }) }}
+    </p>
     <p>
       {{ t("lists.openOf", { open: counts.open, total: counts.total }) }}
       <span aria-hidden="true"> · </span>

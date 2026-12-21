@@ -156,6 +156,29 @@
     "public": "Public",
     "archived": "Archived",
     "confirmDelete": "Delete {name} and all pull requests and issues synced from it?",
-    "probeOk": "Connection checked."
+    "probeOk": "Connection checked.",
+    "webhook": {
+      "title": "Instant updates (webhooks)",
+      "off": "Not set up. Changes arrive within about two minutes through polling.",
+      "waiting": "Secret created. Waiting for the first webhook from the server.",
+      "receiving": "Receiving webhooks. Last one {time}. Polling slows down to a safety check.",
+      "quiet": "No webhook for a while (last {time}). Polling is covering for it.",
+      "setUp": "Set up webhook",
+      "newSecret": "Create a new secret",
+      "remove": "Remove",
+      "confirmRemove": "Stop accepting webhooks for this connection?",
+      "dialogTitle": "Add this webhook on your server",
+      "once": "The secret is shown only now. Copy it before closing this window.",
+      "url": "Payload URL",
+      "secret": "Secret",
+      "copy": "Copy",
+      "copied": "Copied",
+      "events": "Events to send",
+      "contentType": "Content type: JSON (application/json).",
+      "stepsGithub": "On GitHub: repository or organization Settings → Webhooks → Add webhook.",
+      "stepsGitea": "On Gitea: repository or organization Settings → Webhooks → Add webhook → Gitea. If it refuses the address, its webhook allowed-hosts setting must permit it.",
+      "reach": "The server must be able to reach this address.",
+      "done": "Done"
+    }
   }
 }

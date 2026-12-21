@@ -7,6 +7,7 @@ import {
   can,
   type AdminRepository,
   type Connection,
+  type WebhookSetup,
 } from "@mastermind/contracts";
 import { createAdapter } from "../../adapters/index.ts";
 import {
@@ -14,7 +15,7 @@ import {
   RateLimitError,
   TransientError,
 } from "../../adapters/http.ts";
-import { decryptSecret, encryptSecret } from "../../crypto.ts";
+import { decryptSecret, encryptSecret, randomToken } from "../../crypto.ts";
 import * as db from "../../db/integrations.ts";
 import { listDivisions } from "../../db/organization.ts";
 import { AppError } from "../../errors.ts";
@@ -22,6 +23,7 @@ import type { AppEnv, Services } from "../../services.ts";
 import { requireAuth, requirePermission } from "../auth/guards.ts";
 import { readJson } from "../organization/routes.ts";
 import { discoverRepositories } from "./sync.ts";
+import { WEBHOOK_EVENTS } from "./webhook.ts";
 
 const toConnection = (c: db.ConnectionAdminRow): Connection => ({
   id: c.id,
@@ -43,6 +45,9 @@ const toConnection = (c: db.ConnectionAdminRow): Connection => ({
   rateLimitRemaining: c.rate_limit_remaining,
   repoCount: c.repo_count,
   syncingRepoCount: c.syncing_repo_count,
+  webhookConfigured: c.webhook_secret_enc !== null,
+  lastWebhookAt: c.last_webhook_at?.toISOString() ?? null,
+  oldestSyncAt: c.oldest_sync_at?.toISOString() ?? null,
 });
 const toRepo = (r: db.AdminRepoRow): AdminRepository => ({
   id: r.id,
@@ -146,7 +151,12 @@ export function integrationRoutes(services: Services) {
       services.logger.warn({ err: error }, "first repository discovery failed"),
     );
     return c.json(
-      toConnection({ ...row, repo_count: 0, syncing_repo_count: 0 }),
+      toConnection({
+        ...row,
+        repo_count: 0,
+        syncing_repo_count: 0,
+        oldest_sync_at: null,
+      }),
       201,
     );
   });
@@ -262,6 +272,41 @@ export function integrationRoutes(services: Services) {
     } catch (error) {
       throw probeFailure(error);
     }
+  });
+
+  /** Creates (or rotates) the webhook secret. The secret is shown once, here, and stored encrypted. */
+  app.post("/admin/connections/:id/webhook-secret", async (c) => {
+    requirePermission(c, "integrations.manage");
+    const conn = await db.getConnection(pool, c.req.param("id"));
+    if (!conn) throw new AppError("not_found", "Connection not found");
+    const secret = randomToken(32);
+    await db.patchConnection(pool, conn.id, {
+      webhook_secret_enc: encryptSecret(secret, key),
+    });
+    await services.audit(c, {
+      action: "integration.webhook.rotate",
+      targetType: "connection",
+      targetId: conn.id,
+    });
+    const setup: WebhookSetup = {
+      url: `${new URL(services.config.PUBLIC_URL).origin}/webhooks/${conn.id}`,
+      secret,
+      events: WEBHOOK_EVENTS,
+    };
+    return c.json(setup);
+  });
+
+  app.delete("/admin/connections/:id/webhook-secret", async (c) => {
+    requirePermission(c, "integrations.manage");
+    const conn = await db.getConnection(pool, c.req.param("id"));
+    if (!conn) throw new AppError("not_found", "Connection not found");
+    await db.patchConnection(pool, conn.id, { webhook_secret_enc: null });
+    await services.audit(c, {
+      action: "integration.webhook.remove",
+      targetType: "connection",
+      targetId: conn.id,
+    });
+    return c.json({ ok: true });
   });
 
   app.get("/admin/repositories", async (c) => {

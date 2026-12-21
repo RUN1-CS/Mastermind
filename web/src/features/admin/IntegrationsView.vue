@@ -14,7 +14,9 @@ import {
   AdminRepositorySchema,
   CAPABILITY_KEYS,
   ConnectionSchema,
+  WebhookSetupSchema,
   type Connection,
+  type WebhookSetup,
 } from "@mastermind/contracts";
 import { useWorkspace } from "@/features/workspace/useWorkspace";
 import { relativeTime } from "@/features/work/format";
@@ -53,6 +55,9 @@ const { busy, error, request } = useAdminAction([
 
 const dialog = ref<HTMLDialogElement | null>(null);
 const notice = ref<string | null>(null);
+const webhookDialog = ref<HTMLDialogElement | null>(null);
+const setup = ref<(WebhookSetup & { kind: "github" | "gitea" }) | null>(null);
+const copied = ref<string | null>(null);
 const blank = () => ({
   id: "",
   kind: "gitea" as "github" | "gitea",
@@ -116,6 +121,39 @@ async function probe(c: Connection) {
   if (await request("POST", `/admin/connections/${c.id}/probe`))
     notice.value = t("admin.integrations.probeOk");
 }
+async function createWebhook(c: Connection) {
+  const result = await request(
+    "POST",
+    `/admin/connections/${c.id}/webhook-secret`,
+    {},
+    WebhookSetupSchema,
+  );
+  if (result) {
+    setup.value = { ...result, kind: c.kind };
+    copied.value = null;
+    webhookDialog.value?.showModal();
+  }
+}
+function removeWebhook(c: Connection) {
+  if (window.confirm(t("admin.integrations.webhook.confirmRemove")))
+    void request("DELETE", `/admin/connections/${c.id}/webhook-secret`);
+}
+async function copy(text: string, which: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    copied.value = which;
+  } catch {
+    copied.value = null;
+  }
+}
+const webhookState = (c: Connection) =>
+  !c.webhookConfigured
+    ? "off"
+    : !c.lastWebhookAt
+      ? "waiting"
+      : Date.now() - new Date(c.lastWebhookAt).getTime() < 10 * 60_000
+        ? "receiving"
+        : "quiet";
 function remove(c: Connection) {
   if (window.confirm(t("admin.integrations.confirmDelete", { name: c.name })))
     void request("DELETE", `/admin/connections/${c.id}`);
@@ -341,6 +379,47 @@ const toggleWatcher = (repoId: string, current: string[], divisionId: string) =>
         </p>
       </div>
 
+      <div class="mt-5" data-mm="webhook-status" :data-state="webhookState(c)">
+        <h3 class="text-[0.8125rem] font-semibold tracking-wide text-muted">
+          {{ t("admin.integrations.webhook.title") }}
+        </h3>
+        <p class="mt-1.5 text-[0.875rem]">
+          {{
+            t(`admin.integrations.webhook.${webhookState(c)}`, {
+              time: c.lastWebhookAt
+                ? relativeTime(c.lastWebhookAt, locale)
+                : "",
+            })
+          }}
+        </p>
+        <div class="mt-2 flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            class="mm-button"
+            data-size="sm"
+            :disabled="busy"
+            @click="createWebhook(c)"
+          >
+            {{
+              c.webhookConfigured
+                ? t("admin.integrations.webhook.newSecret")
+                : t("admin.integrations.webhook.setUp")
+            }}
+          </button>
+          <button
+            v-if="c.webhookConfigured"
+            type="button"
+            class="mm-button"
+            data-variant="danger"
+            data-size="sm"
+            :disabled="busy"
+            @click="removeWebhook(c)"
+          >
+            {{ t("admin.integrations.webhook.remove") }}
+          </button>
+        </div>
+      </div>
+
       <div class="mt-5">
         <h3 class="text-[0.8125rem] font-semibold tracking-wide text-muted">
           {{ t("admin.integrations.repos") }}
@@ -465,6 +544,96 @@ const toggleWatcher = (repoId: string, current: string[], divisionId: string) =>
         </div>
       </div>
     </section>
+
+    <dialog
+      ref="webhookDialog"
+      class="mm-dialog"
+      :aria-label="t('admin.integrations.webhook.dialogTitle')"
+      @close="setup = null"
+    >
+      <div v-if="setup" class="grid gap-3">
+        <h2 class="text-lg font-semibold">
+          {{ t("admin.integrations.webhook.dialogTitle") }}
+        </h2>
+        <p
+          class="rounded-md bg-warning-soft px-3 py-2 text-[0.875rem] text-warning"
+          role="note"
+        >
+          {{ t("admin.integrations.webhook.once") }}
+        </p>
+        <p class="text-[0.875rem] text-muted">
+          {{
+            setup.kind === "github"
+              ? t("admin.integrations.webhook.stepsGithub")
+              : t("admin.integrations.webhook.stepsGitea")
+          }}
+          {{ t("admin.integrations.webhook.reach") }}
+        </p>
+        <div class="mm-field">
+          <span>{{ t("admin.integrations.webhook.url") }}</span>
+          <div class="flex gap-2">
+            <input
+              class="mm-input font-[family-name:var(--mm-font-mono)] text-[0.8125rem]"
+              readonly
+              :value="setup.url"
+              @focus="($event.target as HTMLInputElement).select()"
+            /><button
+              type="button"
+              class="mm-button"
+              @click="copy(setup.url, 'url')"
+            >
+              {{
+                copied === "url"
+                  ? t("admin.integrations.webhook.copied")
+                  : t("admin.integrations.webhook.copy")
+              }}
+            </button>
+          </div>
+        </div>
+        <div class="mm-field">
+          <span>{{ t("admin.integrations.webhook.secret") }}</span>
+          <div class="flex gap-2">
+            <input
+              class="mm-input font-[family-name:var(--mm-font-mono)] text-[0.8125rem]"
+              readonly
+              :value="setup.secret"
+              @focus="($event.target as HTMLInputElement).select()"
+            /><button
+              type="button"
+              class="mm-button"
+              @click="copy(setup.secret, 'secret')"
+            >
+              {{
+                copied === "secret"
+                  ? t("admin.integrations.webhook.copied")
+                  : t("admin.integrations.webhook.copy")
+              }}
+            </button>
+          </div>
+        </div>
+        <p class="text-[0.875rem]">
+          {{ t("admin.integrations.webhook.contentType") }}
+        </p>
+        <div class="mm-field">
+          <span>{{ t("admin.integrations.webhook.events") }}</span>
+          <p class="flex flex-wrap gap-1">
+            <code v-for="event in setup.events" :key="event" class="mm-tag">{{
+              event
+            }}</code>
+          </p>
+        </div>
+        <div class="flex justify-end">
+          <button
+            type="button"
+            class="mm-button"
+            data-variant="primary"
+            @click="webhookDialog?.close()"
+          >
+            {{ t("admin.integrations.webhook.done") }}
+          </button>
+        </div>
+      </div>
+    </dialog>
 
     <dialog
       ref="dialog"

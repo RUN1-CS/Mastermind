@@ -54,6 +54,8 @@ const EnvSchema = z.object({
   SESSION_ABSOLUTE_DAYS: z.coerce.number().positive().default(7),
   SYNC_ENABLED: booleanFromString.default(true),
   SYNC_INTERVAL_SECONDS: z.coerce.number().int().min(10).default(120),
+  /** While webhooks are arriving, polling slows to this safety interval. */
+  SYNC_SAFETY_INTERVAL_SECONDS: z.coerce.number().int().min(30).default(900),
   SYNC_BACKFILL_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
   MIGRATIONS_DIR: z.string().default("./migrations"),
   /** Bootstrap values for the first OIDC provider; later providers are managed in Admin. */
