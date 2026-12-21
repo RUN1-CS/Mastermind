@@ -23,7 +23,9 @@ runs:
       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version: 24.12.0
-        cache: pnpm
+        # Only cache the pnpm store when this job installs dependencies. Jobs that skip the install have no
+        # store to save, and setup-node would fail its post step with "Path Validation Error".
+        cache: ${{ inputs.install-dependencies == 'true' && 'pnpm' || '' }}
         cache-dependency-path: pnpm-lock.yaml
     - name: Install locked dependencies
       if: inputs.install-dependencies == 'true'
