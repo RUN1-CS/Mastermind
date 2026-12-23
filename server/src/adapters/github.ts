@@ -311,6 +311,22 @@ export function createGithubAdapter(options: {
       return out;
     },
 
+    async requestReview(repo, number, logins) {
+      await client.send(
+        "POST",
+        `${repoPath(repo)}/pulls/${number}/requested_reviewers`,
+        { reviewers: logins },
+      );
+    },
+
+    async assign(repo, number, logins) {
+      await client.send(
+        "POST",
+        `${repoPath(repo)}/issues/${number}/assignees`,
+        { assignees: logins },
+      );
+    },
+
     rateLimitRemaining: () => client.remaining,
   };
 }

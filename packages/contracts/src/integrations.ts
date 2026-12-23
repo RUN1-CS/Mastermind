@@ -90,11 +90,16 @@ const RepositoryRefSchema = z.object({
   fullName: z.string(),
   provider: ProviderKindSchema,
 });
+const ThreadRefSchema = z
+  .object({ id: z.uuid(), messageCount: z.number().int() })
+  .nullable();
 export const PullRequestListItemSchema = PullRequestSchema.extend({
   repository: RepositoryRefSchema,
+  thread: ThreadRefSchema,
 });
 export const IssueListItemSchema = IssueSchema.extend({
   repository: RepositoryRefSchema,
+  thread: ThreadRefSchema,
 });
 export type PullRequestListItem = z.infer<typeof PullRequestListItemSchema>;
 export type IssueListItem = z.infer<typeof IssueListItemSchema>;

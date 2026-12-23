@@ -9,6 +9,7 @@ const EVENT_TYPES = [
   "entity.updated",
   "config.changed",
   "sync.health",
+  "message.created",
 ];
 
 /**

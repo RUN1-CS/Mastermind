@@ -43,3 +43,46 @@ describe("who may hear which live update", () => {
     );
   });
 });
+
+describe("who may hear about new messages", () => {
+  const audience = (
+    a: Array<{
+      divisionId: string | null;
+      permission: "division.view" | "integrations.manage" | null;
+    }>,
+  ) => ({
+    type: "message.created" as const,
+    threadId: "t",
+    channelId: null,
+    audience: a,
+  });
+  it("limits a thread to the divisions of its item and the channels it was shared into", () => {
+    const event = audience([
+      { divisionId: "sec", permission: "division.view" },
+      { divisionId: "qa", permission: "division.view" },
+    ]);
+    expect(mayReceive([view("sec")], event)).toBe(true);
+    expect(mayReceive([view("qa")], event)).toBe(true);
+    expect(mayReceive([view("infra")], event)).toBe(false);
+  });
+  it("lets everyone hear about an open workspace-wide channel, and only admins about an admin channel", () => {
+    expect(
+      mayReceive([], audience([{ divisionId: null, permission: null }])),
+    ).toBe(true);
+    const admin = audience([
+      { divisionId: null, permission: "integrations.manage" },
+    ]);
+    expect(mayReceive([view(null)], admin)).toBe(false);
+    expect(
+      mayReceive(
+        [
+          {
+            permission: "integrations.manage",
+            scope: { type: "org", id: null },
+          },
+        ],
+        admin,
+      ),
+    ).toBe(true);
+  });
+});

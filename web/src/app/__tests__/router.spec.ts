@@ -118,6 +118,18 @@ describe("access guards", () => {
     expect(router.currentRoute.value.name).toBe("forbidden");
   });
 
+  it("opens a thread inside the chosen language and keeps filters", async () => {
+    const { router } = setup();
+    await router.push(
+      "/ja/t/0b6f3c52-0000-4000-8000-000000000001?provider=gitea",
+    );
+    expect(router.currentRoute.value.name).toBe("thread");
+    await router.push(localeSwitchTarget(router.currentRoute.value, "en"));
+    expect(router.currentRoute.value.fullPath).toBe(
+      "/en/t/0b6f3c52-0000-4000-8000-000000000001?provider=gitea",
+    );
+  });
+
   it("lets an admin into the admin pages", async () => {
     const { router } = setup("admin");
     await router.push("/en/admin/organization");

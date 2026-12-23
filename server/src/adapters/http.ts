@@ -21,6 +21,15 @@ export class NotFoundError extends Error {
     this.name = "NotFoundError";
   }
 }
+/** The provider understood the request and said no (for example "cannot request a review from the author"). */
+export class ProviderRejectedError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "ProviderRejectedError";
+    this.status = status;
+  }
+}
 /** Network trouble or a 5xx: worth retrying with backoff. */
 export class TransientError extends Error {
   constructor(message: string) {
@@ -68,6 +77,23 @@ export class ApiClient {
     pathOrUrl: string,
     query: Record<string, string | number | undefined> = {},
   ): Promise<Page<T>> {
+    return this.request<T>("GET", pathOrUrl, query);
+  }
+
+  async send<T>(
+    method: "POST" | "PATCH" | "DELETE",
+    path: string,
+    body?: unknown,
+  ): Promise<Page<T>> {
+    return this.request<T>(method, path, {}, body);
+  }
+
+  async request<T>(
+    method: "GET" | "POST" | "PATCH" | "DELETE",
+    pathOrUrl: string,
+    query: Record<string, string | number | undefined> = {},
+    body?: unknown,
+  ): Promise<Page<T>> {
     const url = new URL(
       pathOrUrl.startsWith("http")
         ? pathOrUrl
@@ -86,11 +112,14 @@ export class ApiClient {
     };
     if (this.#opts.token)
       headers["Authorization"] = `${this.#opts.authScheme} ${this.#opts.token}`;
+    if (body !== undefined) headers["Content-Type"] = "application/json";
 
     let response: Response;
     try {
       response = await (this.#opts.fetchImpl ?? fetch)(url, {
+        method,
         headers,
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         signal: AbortSignal.timeout(this.#opts.timeoutMs ?? 30_000),
       });
     } catch (error) {
@@ -124,13 +153,25 @@ export class ApiClient {
         `The provider refused the token (${response.status})`,
       );
     if (response.status === 404) throw new NotFoundError(url.pathname);
+    if (response.status === 400 || response.status === 422) {
+      const detail = (await response.json().catch(() => null)) as {
+        message?: string;
+      } | null;
+      throw new ProviderRejectedError(
+        response.status,
+        detail?.message ??
+          `The provider refused the request (${response.status})`,
+      );
+    }
     if (response.status >= 500)
       throw new TransientError(`${url.host} answered ${response.status}`);
     if (!response.ok)
       throw new Error(`Unexpected ${response.status} from ${url.pathname}`);
 
+    const data =
+      response.status === 204 ? null : await response.json().catch(() => null);
     return {
-      data: (await response.json()) as T,
+      data: data as T,
       next: parseNext(response.headers.get("link")),
       headers: response.headers,
     };

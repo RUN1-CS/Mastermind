@@ -7,6 +7,7 @@ import { RateLimitError } from "../../adapters/http.ts";
 import { latestReviewStates } from "../../adapters/reviews.ts";
 import type { RemoteIssue, RemotePull } from "../../adapters/types.ts";
 import { decryptSecret } from "../../crypto.ts";
+import { postEntityEvent, threadAudience } from "../../db/conversations.ts";
 import {
   finishRepoSync,
   patchConnection,
@@ -18,6 +19,24 @@ import {
   type RepoRow,
 } from "../../db/integrations.ts";
 import type { Services } from "../../services.ts";
+
+/** A status change goes into the item's thread as a system message, if somebody started one. */
+async function announceChanges(
+  services: Services,
+  entityId: string,
+  event: string | null,
+  params: Record<string, string>,
+) {
+  if (!event) return;
+  const posted = await postEntityEvent(services.pool, entityId, event, params);
+  if (posted)
+    await services.publish({
+      type: "message.created",
+      threadId: posted.threadId,
+      channelId: null,
+      audience: await threadAudience(services.pool, posted.threadId),
+    });
+}
 
 export function adapterFor(
   services: Services,
@@ -111,7 +130,12 @@ export async function syncRepository(
         adapter.listReviews(ref, p.number),
         adapter.getChecks(ref, p.headSha),
       ]);
-      await upsertPull(services.pool, {
+      const entityId = makeEntityId({
+        provider: conn.kind,
+        repoId: key,
+        number: p.number,
+      });
+      const previous = await upsertPull(services.pool, {
         id: makeEntityId({
           provider: conn.kind,
           repoId: key,
@@ -149,6 +173,39 @@ export async function syncRepository(
         mergedAt: p.mergedAt,
         closedAt: p.closedAt,
       });
+      const state = p.merged
+        ? "merged"
+        : p.state === "closed"
+          ? "closed"
+          : p.draft
+            ? "draft"
+            : "open";
+      await announceChanges(
+        services,
+        entityId,
+        previous && previous.state !== state
+          ? state === "merged"
+            ? "pr_merged"
+            : state === "closed"
+              ? "pr_closed"
+              : ["merged", "closed"].includes(previous.state)
+                ? "pr_reopened"
+                : null
+          : null,
+        {},
+      );
+      if (previous) {
+        if (previous.checks.failing === 0 && checks.failing > 0)
+          await announceChanges(services, entityId, "checks_failed", {
+            count: String(checks.failing),
+          });
+        else if (
+          previous.checks.failing > 0 &&
+          checks.failing === 0 &&
+          checks.total > 0
+        )
+          await announceChanges(services, entityId, "checks_passed", {});
+      }
     } catch (error) {
       if (error instanceof RateLimitError) throw error; // stop the whole pass; the scheduler waits for the reset
       failures++;
@@ -175,8 +232,13 @@ export async function syncRepository(
     });
   }
   for (const i of issues) {
-    await upsertIssue(services.pool, {
-      id: makeEntityId({ provider: conn.kind, repoId: key, number: i.number }),
+    const issueId = makeEntityId({
+      provider: conn.kind,
+      repoId: key,
+      number: i.number,
+    });
+    const before = await upsertIssue(services.pool, {
+      id: issueId,
       repoId: repo.id,
       number: i.number,
       title: i.title,
@@ -190,6 +252,13 @@ export async function syncRepository(
       updatedAt: i.updatedAt,
       closedAt: i.closedAt,
     });
+    if (before && before.state !== i.state)
+      await announceChanges(
+        services,
+        issueId,
+        i.state === "closed" ? "issue_closed" : "issue_reopened",
+        {},
+      );
   }
 
   const remaining = adapter.rateLimitRemaining();

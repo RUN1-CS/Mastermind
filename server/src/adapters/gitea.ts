@@ -290,6 +290,28 @@ export function createGiteaAdapter(options: {
       return out;
     },
 
+    async requestReview(repo, number, logins) {
+      await client.send(
+        "POST",
+        `${repoPath(repo)}/pulls/${number}/requested_reviewers`,
+        { reviewers: logins },
+      );
+    },
+
+    async assign(repo, number, logins) {
+      // Gitea replaces the assignee list, so send the existing people along with the new ones.
+      const current =
+        (
+          await client.get<{ assignees: GUser[] | null }>(
+            `${repoPath(repo)}/issues/${number}`,
+          )
+        ).data.assignees ?? [];
+      const all = [...new Set([...current.map((u) => u.login), ...logins])];
+      await client.send("PATCH", `${repoPath(repo)}/issues/${number}`, {
+        assignees: all,
+      });
+    },
+
     rateLimitRemaining: () => client.remaining,
   };
 }
