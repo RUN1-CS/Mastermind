@@ -82,10 +82,10 @@ const provider = computed(() =>
 );
 const kindLabel = computed(() =>
   detail.value?.thread.kind === "topic"
-    ? t("thread.kindTopic")
+    ? t("conversations.thread.kindTopic")
     : detail.value?.thread.entityKind === "pull_request"
-      ? t("thread.kindPullRequest")
-      : t("thread.kindIssue"),
+      ? t("conversations.thread.kindPullRequest")
+      : t("conversations.thread.kindIssue"),
 );
 const shareTargets = computed(() =>
   channels.value.filter(
@@ -114,11 +114,14 @@ async function send(body: string) {
   }
 }
 const mark = (m: Message, kind: "resolution" | "decision") => {
-  if (kind !== "decision" || window.confirm(t("message.permanent")))
+  if (
+    kind !== "decision" ||
+    window.confirm(t("conversations.message.permanent"))
+  )
     void request("POST", `/messages/${m.id}/mark`, { mark: kind });
 };
 const remove = (m: Message) => {
-  if (window.confirm(t("message.confirmRemove")))
+  if (window.confirm(t("conversations.message.confirmRemove")))
     void request("DELETE", `/messages/${m.id}`);
 };
 const open = (name: keyof typeof dialogs) => {
@@ -162,7 +165,10 @@ async function submit(name: keyof typeof dialogs) {
   <p v-if="query.isPending.value" class="text-muted">
     {{ t("shell.loading") }}
   </p>
-  <EmptyState v-else-if="unreadable || !detail" :title="t('thread.notFound')" />
+  <EmptyState
+    v-else-if="unreadable || !detail"
+    :title="t('conversations.thread.notFound')"
+  />
   <article
     v-else
     class="max-w-3xl"
@@ -175,13 +181,15 @@ async function submit(name: keyof typeof dialogs) {
       data-size="sm"
       @click="$router.back()"
     >
-      <ArrowLeft :size="14" aria-hidden="true" />{{ t("thread.back") }}
+      <ArrowLeft :size="14" aria-hidden="true" />{{
+        t("conversations.thread.back")
+      }}
     </button>
     <header class="mt-4">
       <p class="flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted">
         <span>{{ kindLabel }}</span>
         <span v-if="detail.thread.resolved" class="mm-chip" data-state="ok"
-          ><span>{{ t("thread.resolved") }}</span></span
+          ><span>{{ t("conversations.thread.resolved") }}</span></span
         >
         <span
           v-if="detail.thread.decisionCount"
@@ -208,7 +216,7 @@ async function submit(name: keyof typeof dialogs) {
         v-else-if="detail.thread.entityId"
         class="border-l-2 border-line-strong pl-3 text-[0.875rem] text-muted"
       >
-        {{ t("thread.noEntity") }}
+        {{ t("conversations.thread.noEntity") }}
       </p>
     </div>
 
@@ -228,7 +236,7 @@ async function submit(name: keyof typeof dialogs) {
           @click="open('review')"
         >
           <UserCheck :size="14" aria-hidden="true" />{{
-            t("actions.requestReview")
+            t("conversations.actions.requestReview")
           }}
         </button>
         <button
@@ -240,7 +248,9 @@ async function submit(name: keyof typeof dialogs) {
           :title="reason(detail.actions.assign)"
           @click="open('assign')"
         >
-          <UserPlus :size="14" aria-hidden="true" />{{ t("actions.assign") }}
+          <UserPlus :size="14" aria-hidden="true" />{{
+            t("conversations.actions.assign")
+          }}
         </button>
       </template>
       <button
@@ -249,7 +259,9 @@ async function submit(name: keyof typeof dialogs) {
         data-size="sm"
         @click="open('share')"
       >
-        <Share2 :size="14" aria-hidden="true" />{{ t("actions.share") }}
+        <Share2 :size="14" aria-hidden="true" />{{
+          t("conversations.actions.share")
+        }}
       </button>
       <button
         type="button"
@@ -259,7 +271,9 @@ async function submit(name: keyof typeof dialogs) {
         :title="reason(detail.actions.escalate)"
         @click="open('escalate')"
       >
-        <ShieldAlert :size="14" aria-hidden="true" />{{ t("actions.escalate") }}
+        <ShieldAlert :size="14" aria-hidden="true" />{{
+          t("conversations.actions.escalate")
+        }}
       </button>
     </div>
     <p
@@ -304,7 +318,9 @@ async function submit(name: keyof typeof dialogs) {
         :error="error"
         @send="send"
       />
-      <p v-else class="text-[0.875rem] text-muted">{{ t("feed.readOnly") }}</p>
+      <p v-else class="text-[0.875rem] text-muted">
+        {{ t("conversations.feed.readOnly") }}
+      </p>
     </div>
 
     <dialog
@@ -313,23 +329,27 @@ async function submit(name: keyof typeof dialogs) {
       :ref="(el) => (dialogs[name] = el as HTMLDialogElement)"
       class="mm-dialog"
       :aria-label="
-        name === 'review' ? t('actions.requestReview') : t('actions.assign')
+        name === 'review'
+          ? t('conversations.actions.requestReview')
+          : t('conversations.actions.assign')
       "
     >
       <form class="grid gap-3" @submit.prevent="submit(name)">
         <h2 class="text-lg font-semibold">
           {{
-            name === "review" ? t("actions.requestReview") : t("actions.assign")
+            name === "review"
+              ? t("conversations.actions.requestReview")
+              : t("conversations.actions.assign")
           }}
         </h2>
         <label class="mm-field"
-          ><span>{{ t("actions.login", { provider }) }}</span
+          ><span>{{ t("conversations.actions.login", { provider }) }}</span
           ><input
             v-model="form.login"
             class="mm-input"
             required
             autocomplete="off"
-          /><small>{{ t("actions.loginHelp") }}</small></label
+          /><small>{{ t("conversations.actions.loginHelp") }}</small></label
         >
         <p v-if="error" class="text-danger" role="alert">{{ error }}</p>
         <div class="flex justify-end gap-2">
@@ -338,14 +358,14 @@ async function submit(name: keyof typeof dialogs) {
             class="mm-button"
             @click="dialogs[name]?.close()"
           >
-            {{ t("actions.cancel") }}</button
+            {{ t("conversations.actions.cancel") }}</button
           ><button
             type="submit"
             class="mm-button"
             data-variant="primary"
             :disabled="busy"
           >
-            {{ t("actions.submit") }}
+            {{ t("conversations.actions.submit") }}
           </button>
         </div>
       </form>
@@ -354,14 +374,18 @@ async function submit(name: keyof typeof dialogs) {
     <dialog
       :ref="(el) => (dialogs.share = el as HTMLDialogElement)"
       class="mm-dialog"
-      :aria-label="t('actions.share')"
+      :aria-label="t('conversations.actions.share')"
     >
       <form class="grid gap-3" @submit.prevent="submit('share')">
-        <h2 class="text-lg font-semibold">{{ t("actions.share") }}</h2>
+        <h2 class="text-lg font-semibold">
+          {{ t("conversations.actions.share") }}
+        </h2>
         <label class="mm-field"
-          ><span>{{ t("actions.shareTo") }}</span
+          ><span>{{ t("conversations.actions.shareTo") }}</span
           ><select v-model="form.channelId" class="mm-select" required>
-            <option value="" disabled>{{ t("actions.choose") }}</option>
+            <option value="" disabled>
+              {{ t("conversations.actions.choose") }}
+            </option>
             <option v-for="c in shareTargets" :key="c.id" :value="c.id">
               {{ channelLabel(c) }}
             </option>
@@ -374,14 +398,14 @@ async function submit(name: keyof typeof dialogs) {
             class="mm-button"
             @click="dialogs.share?.close()"
           >
-            {{ t("actions.cancel") }}</button
+            {{ t("conversations.actions.cancel") }}</button
           ><button
             type="submit"
             class="mm-button"
             data-variant="primary"
             :disabled="busy"
           >
-            {{ t("actions.submit") }}
+            {{ t("conversations.actions.submit") }}
           </button>
         </div>
       </form>
@@ -390,12 +414,14 @@ async function submit(name: keyof typeof dialogs) {
     <dialog
       :ref="(el) => (dialogs.escalate = el as HTMLDialogElement)"
       class="mm-dialog"
-      :aria-label="t('actions.escalate')"
+      :aria-label="t('conversations.actions.escalate')"
     >
       <form class="grid gap-3" @submit.prevent="submit('escalate')">
-        <h2 class="text-lg font-semibold">{{ t("actions.escalate") }}</h2>
+        <h2 class="text-lg font-semibold">
+          {{ t("conversations.actions.escalate") }}
+        </h2>
         <label class="mm-field"
-          ><span>{{ t("actions.reason") }}</span
+          ><span>{{ t("conversations.actions.reason") }}</span
           ><textarea
             v-model="form.reason"
             class="mm-textarea"
@@ -404,9 +430,11 @@ async function submit(name: keyof typeof dialogs) {
           />
         </label>
         <label class="mm-field"
-          ><span>{{ t("actions.owner") }}</span
+          ><span>{{ t("conversations.actions.owner") }}</span
           ><select v-model="form.ownerUserId" class="mm-select" required>
-            <option value="" disabled>{{ t("actions.choose") }}</option>
+            <option value="" disabled>
+              {{ t("conversations.actions.choose") }}
+            </option>
             <option
               v-for="p in people.data.value?.people ?? []"
               :key="p.id"
@@ -417,7 +445,7 @@ async function submit(name: keyof typeof dialogs) {
           </select></label
         >
         <label class="mm-field"
-          ><span>{{ t("actions.nextAction") }}</span
+          ><span>{{ t("conversations.actions.nextAction") }}</span
           ><textarea
             v-model="form.nextAction"
             class="mm-textarea"
@@ -432,14 +460,14 @@ async function submit(name: keyof typeof dialogs) {
             class="mm-button"
             @click="dialogs.escalate?.close()"
           >
-            {{ t("actions.cancel") }}</button
+            {{ t("conversations.actions.cancel") }}</button
           ><button
             type="submit"
             class="mm-button"
             data-variant="primary"
             :disabled="busy"
           >
-            {{ t("actions.submit") }}
+            {{ t("conversations.actions.submit") }}
           </button>
         </div>
       </form>

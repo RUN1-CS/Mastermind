@@ -43,12 +43,9 @@ const EnvSchema = z.object({
     .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
     .default("info"),
   DEFAULT_LOCALE: LocaleSchema.default("en"),
-  ORG_TIMEZONE: z
-    .string()
-    .default("UTC")
-    .refine(isValidTimeZone, {
-      message: "must be an IANA time zone such as UTC or Asia/Tokyo",
-    }),
+  ORG_TIMEZONE: z.string().default("UTC").refine(isValidTimeZone, {
+    message: "must be an IANA time zone such as UTC or Asia/Tokyo",
+  }),
   TRUSTED_PROXY: booleanFromString.default(false),
   SESSION_IDLE_HOURS: z.coerce.number().positive().default(8),
   SESSION_ABSOLUTE_DAYS: z.coerce.number().positive().default(7),

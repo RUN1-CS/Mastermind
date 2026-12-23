@@ -111,7 +111,7 @@ const reviewLabel: Record<string, string> = {
             class="ml-1.5 inline text-muted"
             aria-hidden="true"
           /><span class="sr-only">
-            — {{ t("thread.openOn", { provider }) }}</span
+            — {{ t("conversations.thread.openOn", { provider }) }}</span
           ></a
         >
       </div>
@@ -126,7 +126,7 @@ const reviewLabel: Record<string, string> = {
     >
       <div>
         <dt class="text-[0.75rem] font-semibold tracking-wide text-muted">
-          {{ t("thread.checks") }}
+          {{ t("conversations.thread.checks") }}
         </dt>
         <dd
           class="mt-0.5 inline-flex items-center gap-1.5"
@@ -162,11 +162,11 @@ const reviewLabel: Record<string, string> = {
       </div>
       <div>
         <dt class="text-[0.75rem] font-semibold tracking-wide text-muted">
-          {{ t("thread.reviewers") }}
+          {{ t("conversations.thread.reviewers") }}
         </dt>
         <dd class="mt-0.5">
           <span v-if="!pr.reviewers.length" class="text-muted">{{
-            t("thread.noReviewers")
+            t("conversations.thread.noReviewers")
           }}</span>
           <span
             v-for="r in pr.reviewers"

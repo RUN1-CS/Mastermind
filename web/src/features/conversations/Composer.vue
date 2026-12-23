@@ -19,13 +19,13 @@ defineExpose({ clear: () => (text.value = "") });
 <template>
   <form class="grid gap-2" data-mm="composer" @submit.prevent="submit">
     <label class="mm-field"
-      ><span class="sr-only">{{ t("feed.composerLabel") }}</span>
+      ><span class="sr-only">{{ t("conversations.feed.composerLabel") }}</span>
       <textarea
         v-model="text"
         class="mm-textarea"
         rows="3"
         maxlength="20000"
-        :placeholder="t('feed.composerPlaceholder')"
+        :placeholder="t('conversations.feed.composerPlaceholder')"
         @keydown.ctrl.enter="submit"
         @keydown.meta.enter="submit"
       />
@@ -40,7 +40,9 @@ defineExpose({ clear: () => (text.value = "") });
         data-variant="primary"
         :disabled="busy || !text.trim()"
       >
-        {{ busy ? t("feed.sending") : t("feed.send") }}
+        {{
+          busy ? t("conversations.feed.sending") : t("conversations.feed.send")
+        }}
       </button>
     </div>
   </form>

@@ -78,7 +78,7 @@ async function startThread() {
             class="text-[0.875rem] font-medium text-accent underline underline-offset-4"
             @click="starting = true"
           >
-            {{ t("feed.newThread") }}
+            {{ t("conversations.feed.newThread") }}
           </button>
           <form
             v-else
@@ -86,7 +86,7 @@ async function startThread() {
             @submit.prevent="startThread"
           >
             <label class="mm-field"
-              ><span>{{ t("feed.threadTitle") }}</span
+              ><span>{{ t("conversations.feed.threadTitle") }}</span
               ><input
                 v-model="topic.title"
                 class="mm-input"
@@ -94,7 +94,7 @@ async function startThread() {
                 maxlength="200"
             /></label>
             <label class="mm-field"
-              ><span>{{ t("feed.threadBody") }}</span
+              ><span>{{ t("conversations.feed.threadBody") }}</span
               ><textarea
                 v-model="topic.body"
                 class="mm-textarea"
@@ -110,25 +110,29 @@ async function startThread() {
                 data-variant="primary"
                 :disabled="busy"
               >
-                {{ t("feed.create") }}</button
+                {{ t("conversations.feed.create") }}</button
               ><button
                 type="button"
                 class="mm-button"
                 @click="starting = false"
               >
-                {{ t("feed.cancel") }}
+                {{ t("conversations.feed.cancel") }}
               </button>
             </div>
           </form>
         </div>
       </div>
       <p v-else class="mb-4 text-[0.875rem] text-muted">
-        {{ t("feed.readOnly") }}
+        {{ t("conversations.feed.readOnly") }}
       </p>
 
       <EmptyState
         v-if="items.length === 0"
-        :title="canPost ? t('feed.empty') : t('feed.emptyReadOnly')"
+        :title="
+          canPost
+            ? t('conversations.feed.empty')
+            : t('conversations.feed.emptyReadOnly')
+        "
       />
       <ol v-else class="grid gap-2" role="list">
         <li
@@ -177,7 +181,7 @@ async function startThread() {
                   { count: item.thread.messageCount },
                 )
               }}<template v-if="item.thread.resolved">
-                · {{ t("thread.resolved") }}</template
+                · {{ t("conversations.thread.resolved") }}</template
               ></span
             >
           </button>
@@ -190,7 +194,7 @@ async function startThread() {
         :disabled="feed.isFetchingNextPage.value"
         @click="feed.fetchNextPage()"
       >
-        {{ t("feed.loadEarlier") }}
+        {{ t("conversations.feed.loadEarlier") }}
       </button>
     </template>
   </section>

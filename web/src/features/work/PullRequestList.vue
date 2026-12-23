@@ -194,10 +194,10 @@ const reviewKey = {
                     >
                       <MessageSquare :size="13" aria-hidden="true" />{{
                         pr.thread
-                          ? t("thread.openThread", {
+                          ? t("conversations.thread.openThread", {
                               count: pr.thread.messageCount,
                             })
-                          : t("thread.discuss")
+                          : t("conversations.thread.discuss")
                       }}
                     </button>
                   </div>

@@ -78,12 +78,15 @@ const eventText = computed(() =>
           aria-hidden="true"
         />{{ t(`message.${message.mark}`)
         }}<span v-if="message.markedBy" class="font-normal">
-          · {{ t("message.markedBy", { name: message.markedBy }) }}</span
+          ·
+          {{
+            t("conversations.message.markedBy", { name: message.markedBy })
+          }}</span
         >
       </span>
     </header>
     <p v-if="message.deleted" class="mt-1 text-muted italic">
-      {{ t("message.removed") }}
+      {{ t("conversations.message.removed") }}
     </p>
     <div v-else class="mm-prose mt-1" v-html="html" />
     <footer
@@ -97,7 +100,7 @@ const eventText = computed(() =>
           :disabled="busy"
           @click="emit('mark', 'resolution')"
         >
-          {{ t("message.markResolution") }}
+          {{ t("conversations.message.markResolution") }}
         </button>
         <button
           type="button"
@@ -105,7 +108,7 @@ const eventText = computed(() =>
           :disabled="busy"
           @click="emit('mark', 'decision')"
         >
-          {{ t("message.markDecision") }}
+          {{ t("conversations.message.markDecision") }}
         </button>
       </template>
       <button
@@ -115,10 +118,12 @@ const eventText = computed(() =>
         :disabled="busy"
         @click="emit('remove')"
       >
-        <Trash2 :size="12" aria-hidden="true" />{{ t("message.remove") }}
+        <Trash2 :size="12" aria-hidden="true" />{{
+          t("conversations.message.remove")
+        }}
       </button>
       <span v-if="message.mark === 'decision'" class="text-muted">{{
-        t("message.permanent")
+        t("conversations.message.permanent")
       }}</span>
     </footer>
   </article>
