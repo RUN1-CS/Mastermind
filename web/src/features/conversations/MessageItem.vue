@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { Gavel, CircleCheck, Trash2 } from "lucide-vue-next";
+import { Gavel, CircleCheck, Trash2 } from "@lucide/vue";
 import type { Message } from "@mastermind/contracts";
 import { relativeTime } from "@/features/work/format";
 import { renderMarkdown } from "@/shared/markdown";

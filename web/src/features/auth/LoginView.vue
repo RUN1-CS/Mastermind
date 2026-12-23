@@ -3,7 +3,7 @@ import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { useQuery } from "@tanstack/vue-query";
-import { LogIn } from "lucide-vue-next";
+import { LogIn } from "@lucide/vue";
 import { PublicProvidersSchema } from "@mastermind/contracts";
 import PreferenceControls from "@/components/layout/PreferenceControls.vue";
 import DivisionsBar from "@/components/ui/DivisionsBar.vue";

@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
-import { Monitor, Moon, Sun } from "lucide-vue-next";
+import { Monitor, Moon, Sun } from "@lucide/vue";
 import { LOCALES, type Locale } from "@mastermind/contracts";
 import { localeSwitchTarget } from "@/app/router";
 import SegmentedControl from "@/components/ui/SegmentedControl.vue";

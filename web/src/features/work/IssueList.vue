@@ -7,7 +7,7 @@ import {
   CircleDot,
   ExternalLink,
   MessageSquare,
-} from "lucide-vue-next";
+} from "@lucide/vue";
 import { ProviderFilterSchema } from "@mastermind/contracts";
 import EmptyState from "@/components/ui/EmptyState.vue";
 import { useOpenThread } from "@/features/conversations/useOpenThread";
