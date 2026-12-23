@@ -32,7 +32,7 @@
     "@tailwindcss/vite": "^4.3.0",
     "@tsconfig/node22": "^22.0.0",
     "@types/jsdom": "^30.0.0",
-    "@types/node": "^22.10.0",
+    "@types/node": "^26.6.12",
     "@vitejs/plugin-vue": "^6.1.1",
     "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",
