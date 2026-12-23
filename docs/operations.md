@@ -57,6 +57,15 @@ Once a day each repository gets a **full pass** that re-reads every open item; i
 
 Open pages update by themselves: a small "Live" indicator in the header shows the connection. If it shows "Reconnecting", the lists still refresh every minute. Behind your own reverse proxy, make sure `/api/v1/stream` is not buffered or compressed (the bundled Caddy configuration already handles this).
 
+## Conversations
+
+- **Channels** hold messages (Markdown). Who can read and post follows the division and role rules: posting needs the `channel.post` permission in that channel's division, announcement channels need `announcement.publish`, and admin channels are visible only to people with the matching admin permission. A channel someone cannot see answers "not found", so its existence is not revealed.
+- **Discuss** on any pull request or issue opens its one thread (created on first use). The thread starts with a summary card that stays current with the provider, and status changes (merged, closed, reopened, checks failing or passing again) are added as quiet system lines, but only for items someone has started a thread on.
+- **Share to channel** puts the same thread into another channel; the conversation is never copied. People in that channel can read and reply, but see the item's details only if they could already see its repository.
+- **Resolution and decision marks** are permanent: a marked reply cannot be removed, and a decision is also stored in its own record and audit log.
+- **Escalate** needs a reason, an owner and a next action.
+- **Request review and Assign** call GitHub or Gitea with the connection's **write token** (Git connections → edit → write token). Without one, the buttons are disabled and say why. The write token should belong to a service account allowed to request reviewers and edit assignees; the action is performed as that account and recorded in the audit log under the person who pressed the button. Mastermind asks for a person's username on the provider, since people do not yet have their provider logins linked.
+
 ## Services
 
 | Service | Purpose                                                                             |
@@ -135,6 +144,8 @@ Practise a restore before you need one.
 | Database shows running, migrations "Pending"       | `docker compose logs migrate`; the api reports not ready until every migration is applied                                                                                                           |
 | `api` exits immediately                            | A required variable or secret is missing or malformed; the log lists each one                                                                                                                       |
 | A connection shows "Token rejected"                | The token expired or lost access. Edit the connection and paste a new one; syncing resumes at once                                                                                                  |
+| A card says "This connection has no write token"   | Add a write token on the connection. Review requests and assignments are the only actions that need it                                                                                              |
+| A review request is "refused by the provider"      | The provider said no: for example the person is the author, or has no access to the repository. The message is the provider's own                                                                   |
 | A webhook shows "Waiting for the first webhook"    | The provider cannot reach `PUBLIC_URL`, the secret differs, or (Gitea) its allowed-hosts setting blocks the address. Check the webhook's delivery log on the provider; a bad signature shows as 401 |
 | The header shows "Reconnecting"                    | The browser lost the live stream. Usually a proxy is buffering `/api/v1/stream` or timing out idle connections                                                                                      |
 | A repository is listed but nothing syncs           | It has no primary division yet. Assign one under Git connections                                                                                                                                    |

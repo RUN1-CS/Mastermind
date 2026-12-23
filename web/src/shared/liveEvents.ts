@@ -17,6 +17,8 @@ export function queryKeysFor(event: StreamEvent): string[][] {
         ["admin", "connections"],
         ["admin", "repositories"],
       ];
+    case "message.created":
+      return [["thread"], ["channel-feed"], ["pull-requests"], ["issues"]];
     case "hello":
       return [];
   }

@@ -91,6 +91,12 @@ export function createAppRouter(history: RouterHistory, i18n: AppI18n) {
                 component: () => import("@/features/workspace/ChannelView.vue"),
               },
               {
+                path: "t/:threadId",
+                name: "thread",
+                component: () =>
+                  import("@/features/conversations/ThreadView.vue"),
+              },
+              {
                 path: "admin/organization",
                 name: "admin-organization",
                 meta: { permission: "division.manage" },

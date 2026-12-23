@@ -2,9 +2,15 @@
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
-import { CircleCheck, CircleDot, ExternalLink } from "lucide-vue-next";
+import {
+  CircleCheck,
+  CircleDot,
+  ExternalLink,
+  MessageSquare,
+} from "lucide-vue-next";
 import { ProviderFilterSchema } from "@mastermind/contracts";
 import EmptyState from "@/components/ui/EmptyState.vue";
+import { useOpenThread } from "@/features/conversations/useOpenThread";
 import { useAuthStore } from "@/stores/auth";
 import { relativeTime } from "./format";
 import { useIssues } from "./useWorkList";
@@ -15,6 +21,7 @@ const props = defineProps<{ divisionId: string }>();
 const { t, locale } = useI18n();
 const route = useRoute();
 const auth = useAuthStore();
+const openThread = useOpenThread();
 
 const STATES = ["open", "closed", "all"] as const;
 const state = ref<string>("open");
@@ -151,6 +158,20 @@ const filtered = computed(
                         >{{ label }}</span
                       >
                     </p>
+                    <button
+                      type="button"
+                      class="mt-1.5 inline-flex items-center gap-1 text-[0.8125rem] font-medium text-accent underline underline-offset-4"
+                      data-mm="discuss"
+                      @click="openThread(issue.id)"
+                    >
+                      <MessageSquare :size="13" aria-hidden="true" />{{
+                        issue.thread
+                          ? t("thread.openThread", {
+                              count: issue.thread.messageCount,
+                            })
+                          : t("thread.discuss")
+                      }}
+                    </button>
                   </div>
                 </div>
               </td>

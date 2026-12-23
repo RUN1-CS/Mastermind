@@ -27,6 +27,12 @@ export function mayReceive(
       );
     case "sync.health":
       return canAnywhere(grants, "integrations.manage");
+    case "message.created":
+      return event.audience.some(
+        (a) =>
+          a.permission === null ||
+          can(grants, a.permission, { divisionId: a.divisionId }),
+      );
   }
 }
 

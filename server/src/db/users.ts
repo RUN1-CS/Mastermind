@@ -88,3 +88,12 @@ export async function setDisabled(db: Db, id: string, disabled: boolean) {
 export async function setUserLocale(db: Db, id: string, locale: "en" | "ja") {
   await db.query("update users set locale = $2 where id = $1", [id, locale]);
 }
+
+/** A minimal directory for pickers. Names only: email addresses are not shown to everyone. */
+export async function searchPeople(db: Db, query: string, limit: number) {
+  const { rows } = await db.query<{ id: string; display_name: string }>(
+    `select id, display_name from users where not disabled and ($1 = '' or display_name ilike $2 or email ilike $2) order by lower(display_name) limit $3`,
+    [query, `%${query.replace(/[%_\\]/g, "\\$&")}%`, limit],
+  );
+  return rows.map((r) => ({ id: r.id, displayName: r.display_name }));
+}

@@ -369,7 +369,20 @@ export interface PullRow {
   mergedAt: string | null;
   closedAt: string | null;
 }
-export async function upsertPull(db: Db, p: PullRow) {
+export async function upsertPull(
+  db: Db,
+  p: PullRow,
+): Promise<{
+  state: string;
+  checks: { failing: number; total: number };
+} | null> {
+  const previous =
+    (
+      await db.query<{
+        state: string;
+        checks: { failing: number; total: number };
+      }>("select state, checks from pull_requests where id = $1", [p.id])
+    ).rows[0] ?? null;
   await db.query(
     `insert into pull_requests (id, repo_id, number, title, author, state, labels, milestone, reviewers, checks, checks_source, additions, deletions, changed_files, linked_issue_numbers, head_sha, url, created_at, updated_at, merged_at, closed_at, synced_at)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21, now())
@@ -399,6 +412,7 @@ export async function upsertPull(db: Db, p: PullRow) {
       p.closedAt,
     ],
   );
+  return previous;
 }
 export interface IssueRow {
   id: string;
@@ -415,7 +429,17 @@ export interface IssueRow {
   updatedAt: string;
   closedAt: string | null;
 }
-export async function upsertIssue(db: Db, i: IssueRow) {
+export async function upsertIssue(
+  db: Db,
+  i: IssueRow,
+): Promise<{ state: string } | null> {
+  const previous =
+    (
+      await db.query<{ state: string }>(
+        "select state from issues where id = $1",
+        [i.id],
+      )
+    ).rows[0] ?? null;
   await db.query(
     `insert into issues (id, repo_id, number, title, author, assignees, state, labels, milestone, url, created_at, updated_at, closed_at, synced_at)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13, now())
@@ -436,7 +460,10 @@ export async function upsertIssue(db: Db, i: IssueRow) {
       i.closedAt,
     ],
   );
+  return previous;
 }
+
+type ListedRow = Record<string, any>; // eslint-disable-line
 
 export interface ListFilter {
   divisionIds: string[];
@@ -517,36 +544,18 @@ async function providersIn(db: Db, divisionIds: string[]) {
   return rows.map((r) => ({ provider: r.kind, capabilities: r.capabilities }));
 }
 
-type ListedRow = Record<string, any>; // eslint-disable-line
+const ENTITY_THREAD_SQL = `left join threads t on t.entity_id = ID_COLUMN`;
+const THREAD_COLUMNS = `t.id as thread_id, (select count(*)::int from messages m where m.thread_id = t.id and m.kind = 'user' and m.deleted_at is null) as thread_messages`;
+const threadRef = (row: ListedRow) =>
+  row.thread_id
+    ? {
+        id: row.thread_id as string,
+        messageCount: row.thread_messages as number,
+      }
+    : null;
 
-export async function listPulls(db: Db, f: ListFilter) {
-  const params: unknown[] = [];
-  const { scope, state, scopeParams } = listWhere(
-    f,
-    "p",
-    `('open','draft')`,
-    params,
-  );
-  const cur = decodeCursor(f.cursor);
-  const listParams = [...params];
-  let cursorSql = "true";
-  if (cur) {
-    listParams.push(cur[0], cur[1]);
-    cursorSql = `(p.updated_at, p.id) < ($${listParams.length - 1}::timestamptz, $${listParams.length})`;
-  }
-  listParams.push(f.limit + 1);
-  const { rows } = await db.query<ListedRow>(
-    `select p.*, r.id as rid, r.owner, r.name as rname, c.kind from pull_requests p join repositories r on r.id = p.repo_id join connections c on c.id = r.connection_id
-      where ${scope} and ${state} and ${cursorSql} order by p.updated_at desc, p.id desc limit $${listParams.length}`,
-    listParams,
-  );
-  const counts = await db.query<{ open: number; total: number }>(
-    `select count(*) filter (where p.state in ('open','draft'))::int as open, count(*)::int as total from pull_requests p join repositories r on r.id = p.repo_id join connections c on c.id = r.connection_id where ${scope}`,
-    params.slice(0, scopeParams),
-  );
-  const page = rows.slice(0, f.limit);
-  const last = page.at(-1);
-  const items: PullRequestListItem[] = page.map((p) => ({
+export function mapPull(p: ListedRow): PullRequestListItem {
+  return {
     id: p.id,
     repoId: p.rid,
     number: p.number,
@@ -577,7 +586,128 @@ export async function listPulls(db: Db, f: ListFilter) {
       fullName: `${p.owner}/${p.rname}`,
       provider: p.kind,
     },
-  }));
+    thread: threadRef(p),
+  };
+}
+const kindOf = (labels: string[]): IssueListItem["kind"] =>
+  labels.includes("bug")
+    ? "bug"
+    : labels.includes("security")
+      ? "vulnerability"
+      : labels.includes("rfc")
+        ? "rfc"
+        : labels.includes("adr")
+          ? "adr"
+          : labels.includes("enhancement") || labels.includes("feature")
+            ? "feature"
+            : "other";
+export function mapIssue(i: ListedRow): IssueListItem {
+  return {
+    id: i.id,
+    repoId: i.rid,
+    number: i.number,
+    title: i.title,
+    author: i.author,
+    assignees: i.assignees,
+    state: i.state,
+    labels: i.labels,
+    milestone: i.milestone,
+    kind: kindOf(i.labels),
+    severity: null,
+    linkedPullRequestIds: [],
+    createdAt: i.created_at.toISOString(),
+    updatedAt: i.updated_at.toISOString(),
+    closedAt: i.closed_at?.toISOString() ?? null,
+    signals: EMPTY_SIGNALS,
+    url: i.url,
+    repository: {
+      id: i.rid,
+      fullName: `${i.owner}/${i.rname}`,
+      provider: i.kind,
+    },
+    thread: threadRef(i),
+  };
+}
+
+export interface EntityContext {
+  entityKind: "pull_request" | "issue";
+  item: PullRequestListItem | IssueListItem;
+  repo: {
+    id: string;
+    connectionId: string;
+    owner: string;
+    name: string;
+    primaryDivisionId: string | null;
+    watcherDivisionIds: string[];
+    kind: ProviderKind;
+  };
+  number: number;
+}
+/** A pull request or issue with what is needed to decide who may see it and which repository to call. */
+export async function getEntityContext(
+  db: Db,
+  entityId: string,
+): Promise<EntityContext | null> {
+  for (const [table, entityKind, mapper] of [
+    ["pull_requests", "pull_request", mapPull],
+    ["issues", "issue", mapIssue],
+  ] as const) {
+    const alias = table === "pull_requests" ? "p" : "i";
+    const { rows } = await db.query<ListedRow>(
+      `select ${alias}.*, r.id as rid, r.owner, r.name as rname, r.connection_id, r.primary_division_id, r.watcher_division_ids, c.kind, ${THREAD_COLUMNS}
+         from ${table} ${alias} join repositories r on r.id = ${alias}.repo_id join connections c on c.id = r.connection_id
+         ${ENTITY_THREAD_SQL.replace("ID_COLUMN", `${alias}.id`)} where ${alias}.id = $1 and ${alias}.deleted_at is null`,
+      [entityId],
+    );
+    const row = rows[0];
+    if (row) {
+      return {
+        entityKind,
+        item: mapper(row),
+        number: row.number,
+        repo: {
+          id: row.rid,
+          connectionId: row.connection_id,
+          owner: row.owner,
+          name: row.rname,
+          primaryDivisionId: row.primary_division_id,
+          watcherDivisionIds: row.watcher_division_ids,
+          kind: row.kind,
+        },
+      };
+    }
+  }
+  return null;
+}
+
+export async function listPulls(db: Db, f: ListFilter) {
+  const params: unknown[] = [];
+  const { scope, state, scopeParams } = listWhere(
+    f,
+    "p",
+    `('open','draft')`,
+    params,
+  );
+  const cur = decodeCursor(f.cursor);
+  const listParams = [...params];
+  let cursorSql = "true";
+  if (cur) {
+    listParams.push(cur[0], cur[1]);
+    cursorSql = `(p.updated_at, p.id) < ($${listParams.length - 1}::timestamptz, $${listParams.length})`;
+  }
+  listParams.push(f.limit + 1);
+  const { rows } = await db.query<ListedRow>(
+    `select p.*, r.id as rid, r.owner, r.name as rname, c.kind, ${THREAD_COLUMNS} from pull_requests p join repositories r on r.id = p.repo_id join connections c on c.id = r.connection_id
+      left join threads t on t.entity_id = p.id where ${scope} and ${state} and ${cursorSql} order by p.updated_at desc, p.id desc limit $${listParams.length}`,
+    listParams,
+  );
+  const counts = await db.query<{ open: number; total: number }>(
+    `select count(*) filter (where p.state in ('open','draft'))::int as open, count(*)::int as total from pull_requests p join repositories r on r.id = p.repo_id join connections c on c.id = r.connection_id where ${scope}`,
+    params.slice(0, scopeParams),
+  );
+  const page = rows.slice(0, f.limit);
+  const last = page.at(-1);
+  const items: PullRequestListItem[] = page.map(mapPull);
   return {
     items,
     nextCursor:
@@ -602,8 +732,8 @@ export async function listIssuesPage(db: Db, f: ListFilter) {
   }
   listParams.push(f.limit + 1);
   const { rows } = await db.query<ListedRow>(
-    `select i.*, r.id as rid, r.owner, r.name as rname, c.kind from issues i join repositories r on r.id = i.repo_id join connections c on c.id = r.connection_id
-      where ${scope} and ${state} and ${cursorSql} order by i.updated_at desc, i.id desc limit $${listParams.length}`,
+    `select i.*, r.id as rid, r.owner, r.name as rname, c.kind, ${THREAD_COLUMNS} from issues i join repositories r on r.id = i.repo_id join connections c on c.id = r.connection_id
+      left join threads t on t.entity_id = i.id where ${scope} and ${state} and ${cursorSql} order by i.updated_at desc, i.id desc limit $${listParams.length}`,
     listParams,
   );
   const counts = await db.query<{ open: number; total: number }>(
@@ -612,42 +742,7 @@ export async function listIssuesPage(db: Db, f: ListFilter) {
   );
   const page = rows.slice(0, f.limit);
   const last = page.at(-1);
-  const kindOf = (labels: string[]): IssueListItem["kind"] =>
-    labels.includes("bug")
-      ? "bug"
-      : labels.includes("security")
-        ? "vulnerability"
-        : labels.includes("rfc")
-          ? "rfc"
-          : labels.includes("adr")
-            ? "adr"
-            : labels.includes("enhancement") || labels.includes("feature")
-              ? "feature"
-              : "other";
-  const items: IssueListItem[] = page.map((i) => ({
-    id: i.id,
-    repoId: i.rid,
-    number: i.number,
-    title: i.title,
-    author: i.author,
-    assignees: i.assignees,
-    state: i.state,
-    labels: i.labels,
-    milestone: i.milestone,
-    kind: kindOf(i.labels),
-    severity: null,
-    linkedPullRequestIds: [],
-    createdAt: i.created_at.toISOString(),
-    updatedAt: i.updated_at.toISOString(),
-    closedAt: i.closed_at?.toISOString() ?? null,
-    signals: EMPTY_SIGNALS,
-    url: i.url,
-    repository: {
-      id: i.rid,
-      fullName: `${i.owner}/${i.rname}`,
-      provider: i.kind,
-    },
-  }));
+  const items: IssueListItem[] = page.map(mapIssue);
   return {
     items,
     nextCursor:

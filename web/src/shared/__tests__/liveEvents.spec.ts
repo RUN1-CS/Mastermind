@@ -18,6 +18,16 @@ describe("live events", () => {
       [["workspace"], ["admin"]],
     );
   });
+  it("refreshes threads, feeds and discussion counts when a message arrives", () => {
+    expect(
+      queryKeysFor({
+        type: "message.created",
+        threadId: "t",
+        channelId: null,
+        audience: [],
+      }),
+    ).toEqual([["thread"], ["channel-feed"], ["pull-requests"], ["issues"]]);
+  });
   it("refreshes connection health only for health events, and nothing for the greeting", () => {
     expect(queryKeysFor({ type: "sync.health", connectionId: "c" })).toEqual([
       ["admin", "connections"],

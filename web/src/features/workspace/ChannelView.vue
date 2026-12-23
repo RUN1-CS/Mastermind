@@ -4,6 +4,7 @@ import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { LOCALES, type Locale } from "@mastermind/contracts";
 import EmptyState from "@/components/ui/EmptyState.vue";
+import ChannelFeed from "@/features/conversations/ChannelFeed.vue";
 import { useLocalized } from "@/shared/useLocalized";
 import { useWorkspace } from "./useWorkspace";
 
@@ -94,11 +95,6 @@ const showOther = ref(false);
       </button>
     </section>
 
-    <div class="mt-8">
-      <EmptyState
-        :title="t('channel.conversationsTitle')"
-        :body="t('channel.conversationsBody')"
-      />
-    </div>
+    <ChannelFeed :key="channel.id" :channel="channel" />
   </article>
 </template>
