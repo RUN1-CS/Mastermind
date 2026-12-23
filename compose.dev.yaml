@@ -25,7 +25,7 @@ services:
 
   keycloak:
     profiles: [idp-keycloak]
-    image: ${KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.4}
+    image: ${KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.8}
     command: ["start-dev"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
