@@ -6,7 +6,7 @@ import {
   CircleCheck,
   LoaderCircle,
   CircleHelp,
-} from "lucide-vue-next";
+} from "@lucide/vue";
 import { useSystemStatus } from "./useSystemStatus";
 
 const { t, d } = useI18n();

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { ArrowDown, ArrowUp } from "lucide-vue-next";
+import { ArrowDown, ArrowUp } from "@lucide/vue";
 import type { Channel, Division } from "@mastermind/contracts";
 import { useWorkspace, WORKSPACE_KEY } from "@/features/workspace/useWorkspace";
 import { DIVISION_ICONS } from "@/shared/icons";

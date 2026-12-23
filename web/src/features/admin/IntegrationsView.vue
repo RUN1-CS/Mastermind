@@ -9,7 +9,7 @@ import {
   CircleHelp,
   LoaderCircle,
   Minus,
-} from "lucide-vue-next";
+} from "@lucide/vue";
 import {
   AdminRepositorySchema,
   CAPABILITY_KEYS,

@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
-import { LogOut, Menu, Search, X } from "lucide-vue-next";
+import { LogOut, Menu, Search, X } from "@lucide/vue";
 import { ProviderFilterSchema } from "@mastermind/contracts";
 import CommandPalette from "@/components/layout/CommandPalette.vue";
 import PreferenceControls from "@/components/layout/PreferenceControls.vue";

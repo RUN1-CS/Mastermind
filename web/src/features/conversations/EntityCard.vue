@@ -12,7 +12,7 @@ import {
   GitPullRequestDraft,
   LoaderCircle,
   CircleMinus,
-} from "lucide-vue-next";
+} from "@lucide/vue";
 import type { IssueListItem, PullRequestListItem } from "@mastermind/contracts";
 import {
   checksState,

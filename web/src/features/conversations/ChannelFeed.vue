@@ -2,7 +2,7 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useInfiniteQuery } from "@tanstack/vue-query";
-import { MessageSquare } from "lucide-vue-next";
+import { MessageSquare } from "@lucide/vue";
 import { FeedSchema, type Channel } from "@mastermind/contracts";
 import EmptyState from "@/components/ui/EmptyState.vue";
 import { useAdminAction } from "@/features/admin/useAdminAction";

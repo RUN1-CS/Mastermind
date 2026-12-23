@@ -11,7 +11,7 @@ import {
   Rocket,
   Server,
   ShieldCheck,
-} from "lucide-vue-next";
+} from "@lucide/vue";
 
 /** Icons an admin can choose for a division. Unknown names fall back to a folder. */
 export const DIVISION_ICONS = {

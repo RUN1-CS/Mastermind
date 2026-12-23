@@ -10,7 +10,7 @@ import {
   Share2,
   UserPlus,
   UserCheck,
-} from "lucide-vue-next";
+} from "@lucide/vue";
 import {
   ThreadDetailSchema,
   type ActionState,
