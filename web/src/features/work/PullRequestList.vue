@@ -8,6 +8,7 @@ import {
   CircleMinus,
   ExternalLink,
   GitMerge,
+  MessageSquare,
   GitPullRequest,
   GitPullRequestClosed,
   GitPullRequestDraft,
@@ -15,6 +16,7 @@ import {
 } from "lucide-vue-next";
 import { ProviderFilterSchema } from "@mastermind/contracts";
 import EmptyState from "@/components/ui/EmptyState.vue";
+import { useOpenThread } from "@/features/conversations/useOpenThread";
 import { useAuthStore } from "@/stores/auth";
 import { checksState, relativeTime, reviewSummary } from "./format";
 import { usePullRequests } from "./useWorkList";
@@ -25,6 +27,7 @@ const props = defineProps<{ divisionId: string }>();
 const { t, locale } = useI18n();
 const route = useRoute();
 const auth = useAuthStore();
+const openThread = useOpenThread();
 
 const STATES = ["open", "draft", "merged", "closed", "all"] as const;
 const state = ref<string>("open");
@@ -183,6 +186,20 @@ const reviewKey = {
                         >{{ label }}</span
                       >
                     </p>
+                    <button
+                      type="button"
+                      class="mt-1.5 inline-flex items-center gap-1 text-[0.8125rem] font-medium text-accent underline underline-offset-4"
+                      data-mm="discuss"
+                      @click="openThread(pr.id)"
+                    >
+                      <MessageSquare :size="13" aria-hidden="true" />{{
+                        pr.thread
+                          ? t("conversations.thread.openThread", {
+                              count: pr.thread.messageCount,
+                            })
+                          : t("conversations.thread.discuss")
+                      }}
+                    </button>
                   </div>
                 </div>
               </td>

@@ -6,11 +6,13 @@ import { LogOut, Menu, Search, X } from "lucide-vue-next";
 import { ProviderFilterSchema } from "@mastermind/contracts";
 import CommandPalette from "@/components/layout/CommandPalette.vue";
 import PreferenceControls from "@/components/layout/PreferenceControls.vue";
+import LiveIndicator from "@/components/layout/LiveIndicator.vue";
 import ProviderFilter from "@/components/layout/ProviderFilter.vue";
 import DivisionsBar from "@/components/ui/DivisionsBar.vue";
 import { useWorkspace } from "@/features/workspace/useWorkspace";
 import { divisionIcon } from "@/shared/icons";
 import { useCommandPalette } from "@/shared/useCommandPalette";
+import { useLiveUpdates } from "@/shared/useLiveUpdates";
 import { useLocalized } from "@/shared/useLocalized";
 import { useAuthStore } from "@/stores/auth";
 
@@ -20,6 +22,7 @@ const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
 const palette = useCommandPalette();
+const live = useLiveUpdates();
 const { divisions, channelsOf, workspaceChannels } = useWorkspace();
 
 const navOpen = ref(false);
@@ -102,7 +105,7 @@ async function signOut() {
       </button>
       <button
         type="button"
-        class="mm-button ml-auto sm:hidden"
+        class="mm-button sm:hidden"
         data-size="sm"
         :aria-label="t('shell.searchShort')"
         @click="palette.show()"
@@ -110,7 +113,8 @@ async function signOut() {
         <Search :size="16" aria-hidden="true" />
       </button>
 
-      <div class="ml-auto hidden items-center gap-2 lg:flex">
+      <LiveIndicator class="ml-auto lg:ml-0" :status="live.status.value" />
+      <div class="hidden items-center gap-2 lg:ml-auto lg:flex">
         <ProviderFilter />
         <PreferenceControls />
       </div>

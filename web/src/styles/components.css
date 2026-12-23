@@ -281,3 +281,44 @@
     font-weight: 550;
   }
 }
+
+@layer components {
+  /* Rendered Markdown. Written by people, sanitized before it gets here. */
+  .mm-prose {
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .mm-prose > * + * {
+    margin-top: 0.6em;
+  }
+  .mm-prose ul,
+  .mm-prose ol {
+    padding-inline-start: 1.4em;
+    list-style: revert;
+  }
+  .mm-prose a {
+    color: var(--mm-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .mm-prose code {
+    padding: 0.1em 0.35em;
+    border-radius: var(--mm-radius-sm);
+    background: var(--mm-surface-sunken);
+  }
+  .mm-prose pre {
+    overflow-x: auto;
+    padding: 0.75rem;
+    border-radius: var(--mm-radius-md);
+    background: var(--mm-surface-sunken);
+  }
+  .mm-prose pre code {
+    padding: 0;
+    background: none;
+  }
+  .mm-prose blockquote {
+    padding-inline-start: 0.9em;
+    border-inline-start: 3px solid var(--mm-line-strong);
+    color: var(--mm-ink-muted);
+  }
+}

@@ -43,17 +43,16 @@ const EnvSchema = z.object({
     .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
     .default("info"),
   DEFAULT_LOCALE: LocaleSchema.default("en"),
-  ORG_TIMEZONE: z
-    .string()
-    .default("UTC")
-    .refine(isValidTimeZone, {
-      message: "must be an IANA time zone such as UTC or Asia/Tokyo",
-    }),
+  ORG_TIMEZONE: z.string().default("UTC").refine(isValidTimeZone, {
+    message: "must be an IANA time zone such as UTC or Asia/Tokyo",
+  }),
   TRUSTED_PROXY: booleanFromString.default(false),
   SESSION_IDLE_HOURS: z.coerce.number().positive().default(8),
   SESSION_ABSOLUTE_DAYS: z.coerce.number().positive().default(7),
   SYNC_ENABLED: booleanFromString.default(true),
   SYNC_INTERVAL_SECONDS: z.coerce.number().int().min(10).default(120),
+  /** While webhooks are arriving, polling slows to this safety interval. */
+  SYNC_SAFETY_INTERVAL_SECONDS: z.coerce.number().int().min(30).default(900),
   SYNC_BACKFILL_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
   MIGRATIONS_DIR: z.string().default("./migrations"),
   /** Bootstrap values for the first OIDC provider; later providers are managed in Admin. */

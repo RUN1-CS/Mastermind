@@ -34,6 +34,10 @@ export const ConnectionSchema = z.object({
   rateLimitRemaining: z.number().int().nullable(),
   repoCount: z.number().int(),
   syncingRepoCount: z.number().int(),
+  webhookConfigured: z.boolean(),
+  lastWebhookAt: z.iso.datetime({ offset: true }).nullable(),
+  /** The oldest successful sync among synced repositories, so staleness is visible. */
+  oldestSyncAt: z.iso.datetime({ offset: true }).nullable(),
 });
 export type Connection = z.infer<typeof ConnectionSchema>;
 
@@ -86,11 +90,16 @@ const RepositoryRefSchema = z.object({
   fullName: z.string(),
   provider: ProviderKindSchema,
 });
+const ThreadRefSchema = z
+  .object({ id: z.uuid(), messageCount: z.number().int() })
+  .nullable();
 export const PullRequestListItemSchema = PullRequestSchema.extend({
   repository: RepositoryRefSchema,
+  thread: ThreadRefSchema,
 });
 export const IssueListItemSchema = IssueSchema.extend({
   repository: RepositoryRefSchema,
+  thread: ThreadRefSchema,
 });
 export type PullRequestListItem = z.infer<typeof PullRequestListItemSchema>;
 export type IssueListItem = z.infer<typeof IssueListItemSchema>;

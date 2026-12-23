@@ -28,16 +28,20 @@ export interface ConnectionRow {
   paused_until: Date | null;
   rate_limit_remaining: number | null;
   repos_discovered_at: Date | null;
+  webhook_secret_enc: string | null;
+  last_webhook_at: Date | null;
 }
 export type ConnectionAdminRow = ConnectionRow & {
   repo_count: number;
   syncing_repo_count: number;
+  oldest_sync_at: Date | null;
 };
 
 export async function listConnections(db: Db): Promise<ConnectionAdminRow[]> {
   const { rows } = await db.query<ConnectionAdminRow>(
     `select c.*, (select count(*)::int from repositories r where r.connection_id = c.id and not r.gone) as repo_count,
-            (select count(*)::int from repositories r where r.connection_id = c.id and r.sync_enabled and not r.gone) as syncing_repo_count
+            (select count(*)::int from repositories r where r.connection_id = c.id and r.sync_enabled and not r.gone) as syncing_repo_count,
+            (select min(r.last_synced_at) from repositories r where r.connection_id = c.id and r.sync_enabled and not r.gone) as oldest_sync_at
        from connections c order by lower(c.name)`,
   );
   return rows;
@@ -139,6 +143,8 @@ export interface RepoRow {
   issue_cursor: Date | null;
   last_synced_at: Date | null;
   last_error: string | null;
+  resync_requested: boolean;
+  last_full_sync_at: Date | null;
 }
 
 export async function upsertDiscoveredRepos(
@@ -196,8 +202,8 @@ export interface AdminRepoRow extends RepoRow {
 export async function listAdminRepos(db: Db, connectionId?: string) {
   const { rows } = await db.query<AdminRepoRow>(
     `select r.*, c.kind,
-            (select count(*)::int from pull_requests p where p.repo_id = r.id and p.state in ('open','draft')) as open_prs,
-            (select count(*)::int from issues i where i.repo_id = r.id and i.state = 'open') as open_issues
+            (select count(*)::int from pull_requests p where p.repo_id = r.id and p.deleted_at is null and p.state in ('open','draft')) as open_prs,
+            (select count(*)::int from issues i where i.repo_id = r.id and i.deleted_at is null and i.state = 'open') as open_issues
        from repositories r join connections c on c.id = r.connection_id
       where not r.gone and ($1::uuid is null or r.connection_id = $1) order by lower(r.owner), lower(r.name)`,
     [connectionId ?? null],
@@ -247,7 +253,7 @@ export async function requestSyncNow(db: Db, id: string): Promise<boolean> {
 /** Claims repositories that are due, so two worker processes never sync the same one. */
 export async function claimDueRepos(db: Db, limit: number) {
   const { rows } = await db.query<RepoRow>(
-    `update repositories r set sync_locked_until = now() + interval '10 minutes'
+    `update repositories r set sync_locked_until = now() + interval '10 minutes', resync_requested = false
       where r.id in (
         select r2.id from repositories r2 join connections c on c.id = r2.connection_id
          where r2.sync_enabled and not r2.gone and c.enabled and c.status <> 'auth_failed'
@@ -263,13 +269,21 @@ export async function finishRepoSync(
   db: Db,
   id: string,
   result:
-    | { ok: true; prCursor: Date; issueCursor: Date; nextAt: Date }
+    | {
+        ok: true;
+        prCursor: Date;
+        issueCursor: Date;
+        nextAt: Date;
+        full: boolean;
+      }
     | { ok: false; error: string; nextAt: Date; countAttempt: boolean },
 ) {
+  // A webhook that arrived during the pass asks for another one straight away.
   if (result.ok) {
     await db.query(
-      `update repositories set pr_cursor = $2, issue_cursor = $3, next_sync_at = $4, last_synced_at = now(), last_error = null, sync_attempts = 0, sync_locked_until = null where id = $1`,
-      [id, result.prCursor, result.issueCursor, result.nextAt],
+      `update repositories set pr_cursor = $2, issue_cursor = $3, next_sync_at = case when resync_requested then now() + interval '2 seconds' else $4 end,
+              last_synced_at = now(), last_full_sync_at = case when $5 then now() else last_full_sync_at end, last_error = null, sync_attempts = 0, sync_locked_until = null where id = $1`,
+      [id, result.prCursor, result.issueCursor, result.nextAt, result.full],
     );
   } else {
     await db.query(
@@ -277,6 +291,59 @@ export async function finishRepoSync(
       [id, result.nextAt, result.error, result.countAttempt ? 1 : 0],
     );
   }
+}
+
+/** Open items this full pass did not see any more were deleted or moved upstream: hide them. */
+export async function hideMissingItems(
+  db: Db,
+  repoId: string,
+  passStartedAt: Date,
+): Promise<number> {
+  const pulls = await db.query(
+    `update pull_requests set deleted_at = now() where repo_id = $1 and deleted_at is null and state in ('open','draft') and synced_at < $2`,
+    [repoId, passStartedAt],
+  );
+  const issues = await db.query(
+    `update issues set deleted_at = now() where repo_id = $1 and deleted_at is null and state = 'open' and synced_at < $2`,
+    [repoId, passStartedAt],
+  );
+  return (pulls.rowCount ?? 0) + (issues.rowCount ?? 0);
+}
+
+export async function recordWebhook(
+  db: Db,
+  d: {
+    connectionId: string;
+    deliveryId: string;
+    event: string;
+    repoExternalId: string | null;
+    outcome: string;
+  },
+): Promise<boolean> {
+  const { rowCount } = await db.query(
+    `insert into webhook_deliveries (connection_id, delivery_id, event, repo_external_id, outcome) values ($1,$2,$3,$4,$5) on conflict do nothing`,
+    [d.connectionId, d.deliveryId, d.event, d.repoExternalId, d.outcome],
+  );
+  return (rowCount ?? 0) > 0;
+}
+export async function purgeOldDeliveries(db: Db) {
+  await db.query(
+    `delete from webhook_deliveries where received_at < now() - interval '7 days'`,
+  );
+}
+
+/** Marks a repository for an immediate pass. Returns its id and division ids when it is being synced. */
+export async function requestResync(
+  db: Db,
+  connectionId: string,
+  externalId: string,
+) {
+  const { rows } = await db.query<{ id: string }>(
+    `update repositories set resync_requested = true, next_sync_at = case when sync_locked_until is null or sync_locked_until < now() then now() else next_sync_at end
+      where connection_id = $1 and external_id = $2 and sync_enabled and not gone returning id`,
+    [connectionId, externalId],
+  );
+  return rows[0]?.id ?? null;
 }
 
 export interface PullRow {
@@ -302,12 +369,25 @@ export interface PullRow {
   mergedAt: string | null;
   closedAt: string | null;
 }
-export async function upsertPull(db: Db, p: PullRow) {
+export async function upsertPull(
+  db: Db,
+  p: PullRow,
+): Promise<{
+  state: string;
+  checks: { failing: number; total: number };
+} | null> {
+  const previous =
+    (
+      await db.query<{
+        state: string;
+        checks: { failing: number; total: number };
+      }>("select state, checks from pull_requests where id = $1", [p.id])
+    ).rows[0] ?? null;
   await db.query(
     `insert into pull_requests (id, repo_id, number, title, author, state, labels, milestone, reviewers, checks, checks_source, additions, deletions, changed_files, linked_issue_numbers, head_sha, url, created_at, updated_at, merged_at, closed_at, synced_at)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21, now())
      on conflict (id) do update set title=$4, author=$5, state=$6, labels=$7, milestone=$8, reviewers=$9, checks=$10, checks_source=$11, additions=$12, deletions=$13,
-       changed_files=$14, linked_issue_numbers=$15, head_sha=$16, url=$17, updated_at=$19, merged_at=$20, closed_at=$21, synced_at=now()`,
+       changed_files=$14, linked_issue_numbers=$15, head_sha=$16, url=$17, updated_at=$19, merged_at=$20, closed_at=$21, synced_at=now(), deleted_at=null`,
     [
       p.id,
       p.repoId,
@@ -332,6 +412,7 @@ export async function upsertPull(db: Db, p: PullRow) {
       p.closedAt,
     ],
   );
+  return previous;
 }
 export interface IssueRow {
   id: string;
@@ -348,11 +429,21 @@ export interface IssueRow {
   updatedAt: string;
   closedAt: string | null;
 }
-export async function upsertIssue(db: Db, i: IssueRow) {
+export async function upsertIssue(
+  db: Db,
+  i: IssueRow,
+): Promise<{ state: string } | null> {
+  const previous =
+    (
+      await db.query<{ state: string }>(
+        "select state from issues where id = $1",
+        [i.id],
+      )
+    ).rows[0] ?? null;
   await db.query(
     `insert into issues (id, repo_id, number, title, author, assignees, state, labels, milestone, url, created_at, updated_at, closed_at, synced_at)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13, now())
-     on conflict (id) do update set title=$4, author=$5, assignees=$6, state=$7, labels=$8, milestone=$9, url=$10, updated_at=$12, closed_at=$13, synced_at=now()`,
+     on conflict (id) do update set title=$4, author=$5, assignees=$6, state=$7, labels=$8, milestone=$9, url=$10, updated_at=$12, closed_at=$13, synced_at=now(), deleted_at=null`,
     [
       i.id,
       i.repoId,
@@ -369,7 +460,10 @@ export async function upsertIssue(db: Db, i: IssueRow) {
       i.closedAt,
     ],
   );
+  return previous;
 }
+
+type ListedRow = Record<string, any>; // eslint-disable-line
 
 export interface ListFilter {
   divisionIds: string[];
@@ -404,7 +498,7 @@ function listWhere(
   params: unknown[],
 ) {
   const where = [
-    `not r.gone and r.sync_enabled and (r.primary_division_id = any($1::uuid[]) or r.watcher_division_ids && $1::uuid[])`,
+    `${table}.deleted_at is null and not r.gone and r.sync_enabled and (r.primary_division_id = any($1::uuid[]) or r.watcher_division_ids && $1::uuid[])`,
   ];
   params.push(f.divisionIds);
   if (f.provider) {
@@ -450,36 +544,18 @@ async function providersIn(db: Db, divisionIds: string[]) {
   return rows.map((r) => ({ provider: r.kind, capabilities: r.capabilities }));
 }
 
-type ListedRow = Record<string, any>; // eslint-disable-line
+const ENTITY_THREAD_SQL = `left join threads t on t.entity_id = ID_COLUMN`;
+const THREAD_COLUMNS = `t.id as thread_id, (select count(*)::int from messages m where m.thread_id = t.id and m.kind = 'user' and m.deleted_at is null) as thread_messages`;
+const threadRef = (row: ListedRow) =>
+  row.thread_id
+    ? {
+        id: row.thread_id as string,
+        messageCount: row.thread_messages as number,
+      }
+    : null;
 
-export async function listPulls(db: Db, f: ListFilter) {
-  const params: unknown[] = [];
-  const { scope, state, scopeParams } = listWhere(
-    f,
-    "p",
-    `('open','draft')`,
-    params,
-  );
-  const cur = decodeCursor(f.cursor);
-  const listParams = [...params];
-  let cursorSql = "true";
-  if (cur) {
-    listParams.push(cur[0], cur[1]);
-    cursorSql = `(p.updated_at, p.id) < ($${listParams.length - 1}::timestamptz, $${listParams.length})`;
-  }
-  listParams.push(f.limit + 1);
-  const { rows } = await db.query<ListedRow>(
-    `select p.*, r.id as rid, r.owner, r.name as rname, c.kind from pull_requests p join repositories r on r.id = p.repo_id join connections c on c.id = r.connection_id
-      where ${scope} and ${state} and ${cursorSql} order by p.updated_at desc, p.id desc limit $${listParams.length}`,
-    listParams,
-  );
-  const counts = await db.query<{ open: number; total: number }>(
-    `select count(*) filter (where p.state in ('open','draft'))::int as open, count(*)::int as total from pull_requests p join repositories r on r.id = p.repo_id join connections c on c.id = r.connection_id where ${scope}`,
-    params.slice(0, scopeParams),
-  );
-  const page = rows.slice(0, f.limit);
-  const last = page.at(-1);
-  const items: PullRequestListItem[] = page.map((p) => ({
+export function mapPull(p: ListedRow): PullRequestListItem {
+  return {
     id: p.id,
     repoId: p.rid,
     number: p.number,
@@ -510,7 +586,128 @@ export async function listPulls(db: Db, f: ListFilter) {
       fullName: `${p.owner}/${p.rname}`,
       provider: p.kind,
     },
-  }));
+    thread: threadRef(p),
+  };
+}
+const kindOf = (labels: string[]): IssueListItem["kind"] =>
+  labels.includes("bug")
+    ? "bug"
+    : labels.includes("security")
+      ? "vulnerability"
+      : labels.includes("rfc")
+        ? "rfc"
+        : labels.includes("adr")
+          ? "adr"
+          : labels.includes("enhancement") || labels.includes("feature")
+            ? "feature"
+            : "other";
+export function mapIssue(i: ListedRow): IssueListItem {
+  return {
+    id: i.id,
+    repoId: i.rid,
+    number: i.number,
+    title: i.title,
+    author: i.author,
+    assignees: i.assignees,
+    state: i.state,
+    labels: i.labels,
+    milestone: i.milestone,
+    kind: kindOf(i.labels),
+    severity: null,
+    linkedPullRequestIds: [],
+    createdAt: i.created_at.toISOString(),
+    updatedAt: i.updated_at.toISOString(),
+    closedAt: i.closed_at?.toISOString() ?? null,
+    signals: EMPTY_SIGNALS,
+    url: i.url,
+    repository: {
+      id: i.rid,
+      fullName: `${i.owner}/${i.rname}`,
+      provider: i.kind,
+    },
+    thread: threadRef(i),
+  };
+}
+
+export interface EntityContext {
+  entityKind: "pull_request" | "issue";
+  item: PullRequestListItem | IssueListItem;
+  repo: {
+    id: string;
+    connectionId: string;
+    owner: string;
+    name: string;
+    primaryDivisionId: string | null;
+    watcherDivisionIds: string[];
+    kind: ProviderKind;
+  };
+  number: number;
+}
+/** A pull request or issue with what is needed to decide who may see it and which repository to call. */
+export async function getEntityContext(
+  db: Db,
+  entityId: string,
+): Promise<EntityContext | null> {
+  for (const [table, entityKind, mapper] of [
+    ["pull_requests", "pull_request", mapPull],
+    ["issues", "issue", mapIssue],
+  ] as const) {
+    const alias = table === "pull_requests" ? "p" : "i";
+    const { rows } = await db.query<ListedRow>(
+      `select ${alias}.*, r.id as rid, r.owner, r.name as rname, r.connection_id, r.primary_division_id, r.watcher_division_ids, c.kind, ${THREAD_COLUMNS}
+         from ${table} ${alias} join repositories r on r.id = ${alias}.repo_id join connections c on c.id = r.connection_id
+         ${ENTITY_THREAD_SQL.replace("ID_COLUMN", `${alias}.id`)} where ${alias}.id = $1 and ${alias}.deleted_at is null`,
+      [entityId],
+    );
+    const row = rows[0];
+    if (row) {
+      return {
+        entityKind,
+        item: mapper(row),
+        number: row.number,
+        repo: {
+          id: row.rid,
+          connectionId: row.connection_id,
+          owner: row.owner,
+          name: row.rname,
+          primaryDivisionId: row.primary_division_id,
+          watcherDivisionIds: row.watcher_division_ids,
+          kind: row.kind,
+        },
+      };
+    }
+  }
+  return null;
+}
+
+export async function listPulls(db: Db, f: ListFilter) {
+  const params: unknown[] = [];
+  const { scope, state, scopeParams } = listWhere(
+    f,
+    "p",
+    `('open','draft')`,
+    params,
+  );
+  const cur = decodeCursor(f.cursor);
+  const listParams = [...params];
+  let cursorSql = "true";
+  if (cur) {
+    listParams.push(cur[0], cur[1]);
+    cursorSql = `(p.updated_at, p.id) < ($${listParams.length - 1}::timestamptz, $${listParams.length})`;
+  }
+  listParams.push(f.limit + 1);
+  const { rows } = await db.query<ListedRow>(
+    `select p.*, r.id as rid, r.owner, r.name as rname, c.kind, ${THREAD_COLUMNS} from pull_requests p join repositories r on r.id = p.repo_id join connections c on c.id = r.connection_id
+      left join threads t on t.entity_id = p.id where ${scope} and ${state} and ${cursorSql} order by p.updated_at desc, p.id desc limit $${listParams.length}`,
+    listParams,
+  );
+  const counts = await db.query<{ open: number; total: number }>(
+    `select count(*) filter (where p.state in ('open','draft'))::int as open, count(*)::int as total from pull_requests p join repositories r on r.id = p.repo_id join connections c on c.id = r.connection_id where ${scope}`,
+    params.slice(0, scopeParams),
+  );
+  const page = rows.slice(0, f.limit);
+  const last = page.at(-1);
+  const items: PullRequestListItem[] = page.map(mapPull);
   return {
     items,
     nextCursor:
@@ -535,8 +732,8 @@ export async function listIssuesPage(db: Db, f: ListFilter) {
   }
   listParams.push(f.limit + 1);
   const { rows } = await db.query<ListedRow>(
-    `select i.*, r.id as rid, r.owner, r.name as rname, c.kind from issues i join repositories r on r.id = i.repo_id join connections c on c.id = r.connection_id
-      where ${scope} and ${state} and ${cursorSql} order by i.updated_at desc, i.id desc limit $${listParams.length}`,
+    `select i.*, r.id as rid, r.owner, r.name as rname, c.kind, ${THREAD_COLUMNS} from issues i join repositories r on r.id = i.repo_id join connections c on c.id = r.connection_id
+      left join threads t on t.entity_id = i.id where ${scope} and ${state} and ${cursorSql} order by i.updated_at desc, i.id desc limit $${listParams.length}`,
     listParams,
   );
   const counts = await db.query<{ open: number; total: number }>(
@@ -545,42 +742,7 @@ export async function listIssuesPage(db: Db, f: ListFilter) {
   );
   const page = rows.slice(0, f.limit);
   const last = page.at(-1);
-  const kindOf = (labels: string[]): IssueListItem["kind"] =>
-    labels.includes("bug")
-      ? "bug"
-      : labels.includes("security")
-        ? "vulnerability"
-        : labels.includes("rfc")
-          ? "rfc"
-          : labels.includes("adr")
-            ? "adr"
-            : labels.includes("enhancement") || labels.includes("feature")
-              ? "feature"
-              : "other";
-  const items: IssueListItem[] = page.map((i) => ({
-    id: i.id,
-    repoId: i.rid,
-    number: i.number,
-    title: i.title,
-    author: i.author,
-    assignees: i.assignees,
-    state: i.state,
-    labels: i.labels,
-    milestone: i.milestone,
-    kind: kindOf(i.labels),
-    severity: null,
-    linkedPullRequestIds: [],
-    createdAt: i.created_at.toISOString(),
-    updatedAt: i.updated_at.toISOString(),
-    closedAt: i.closed_at?.toISOString() ?? null,
-    signals: EMPTY_SIGNALS,
-    url: i.url,
-    repository: {
-      id: i.rid,
-      fullName: `${i.owner}/${i.rname}`,
-      provider: i.kind,
-    },
-  }));
+  const items: IssueListItem[] = page.map(mapIssue);
   return {
     items,
     nextCursor:

@@ -13,7 +13,11 @@ import { AppError } from "./errors.ts";
 import { adminRoutes } from "./modules/admin/routes.ts";
 import { authMiddleware, csrfMiddleware } from "./modules/auth/session.ts";
 import { authRoutes } from "./modules/auth/routes.ts";
+import { conversationRoutes } from "./modules/conversations/routes.ts";
 import { integrationRoutes } from "./modules/integrations/routes.ts";
+import { webhookRoutes } from "./modules/integrations/webhook.ts";
+import { streamRoutes } from "./modules/stream/routes.ts";
+import type { EventBus } from "./modules/stream/bus.ts";
 import { organizationRoutes } from "./modules/organization/routes.ts";
 import type { AppEnv, Services } from "./services.ts";
 
@@ -26,6 +30,8 @@ export interface AppDeps {
   };
   /** When present the full API is mounted. Health and readiness work without it. */
   services?: Services;
+  /** Needed for the live stream. */
+  bus?: EventBus;
 }
 
 function errorBody(
@@ -89,7 +95,11 @@ export function createApp(deps: AppDeps) {
     api.route("/", organizationRoutes(deps.services));
     api.route("/", adminRoutes(deps.services));
     api.route("/", integrationRoutes(deps.services));
+    api.route("/", conversationRoutes(deps.services));
+    if (deps.bus) api.route("/", streamRoutes(deps.services, deps.bus));
     app.route("/api/v1", api);
+    // Webhooks authenticate with a signature, not a session, and are not subject to the browser CSRF check.
+    app.route("/", webhookRoutes(deps.services));
   }
 
   app.notFound((c) => c.json(errorBody("not_found", "Route not found"), 404));

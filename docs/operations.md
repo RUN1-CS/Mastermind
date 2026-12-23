@@ -39,7 +39,32 @@ Use a **dedicated service account** for each provider, not a person's account, s
 
 How it works: every synced repository is checked every `SYNC_INTERVAL_SECONDS` (default 120). The first sync imports every open item plus items closed in the last `SYNC_BACKFILL_DAYS` (default 90); later syncs fetch only what changed. If a provider limits requests, Mastermind waits for the reset and says so on the connection. A rejected token pauses the connection until you replace it. If a server is unreachable, the last data stays visible and the sync retries with a growing delay.
 
-The server making these calls is your Mastermind API, so it must be able to reach the provider's address. Webhooks (instant updates) arrive in a later release; until then expect up to two minutes of delay.
+The server making these calls is your Mastermind API, so it must be able to reach the provider's address.
+
+### Instant updates with webhooks (optional)
+
+Without webhooks, changes show up within about two minutes. With them, within a second or two, and the polling slows to a safety check.
+
+1. On the connection, press **Set up webhook**. Mastermind shows the payload URL, a secret and the list of events, **once**.
+2. On GitHub or Gitea, add a webhook (repository or organization level) with that URL and secret, content type JSON, and those events.
+3. The connection then shows "Receiving webhooks" with the time of the last one. If webhooks go quiet for ten minutes, polling returns to its normal speed by itself, so nothing is lost. A lost or repeated delivery is harmless: a webhook only tells Mastermind to re-read that repository, and each delivery is recorded once.
+
+The provider must be able to reach your `PUBLIC_URL`. Gitea refuses to call private addresses unless its `[webhook] ALLOWED_HOST_LIST` setting allows them (for example `private` or the exact host). Mastermind rejects deliveries with a bad signature or for an unknown connection with the same answer, so the endpoint reveals nothing.
+
+Once a day each repository gets a **full pass** that re-reads every open item; items that were deleted or moved upstream are hidden from the lists. If something looks wrong, "Sync now" on a repository forces a pass.
+
+### Live updates in the browser
+
+Open pages update by themselves: a small "Live" indicator in the header shows the connection. If it shows "Reconnecting", the lists still refresh every minute. Behind your own reverse proxy, make sure `/api/v1/stream` is not buffered or compressed (the bundled Caddy configuration already handles this).
+
+## Conversations
+
+- **Channels** hold messages (Markdown). Who can read and post follows the division and role rules: posting needs the `channel.post` permission in that channel's division, announcement channels need `announcement.publish`, and admin channels are visible only to people with the matching admin permission. A channel someone cannot see answers "not found", so its existence is not revealed.
+- **Discuss** on any pull request or issue opens its one thread (created on first use). The thread starts with a summary card that stays current with the provider, and status changes (merged, closed, reopened, checks failing or passing again) are added as quiet system lines, but only for items someone has started a thread on.
+- **Share to channel** puts the same thread into another channel; the conversation is never copied. People in that channel can read and reply, but see the item's details only if they could already see its repository.
+- **Resolution and decision marks** are permanent: a marked reply cannot be removed, and a decision is also stored in its own record and audit log.
+- **Escalate** needs a reason, an owner and a next action.
+- **Request review and Assign** call GitHub or Gitea with the connection's **write token** (Git connections → edit → write token). Without one, the buttons are disabled and say why. The write token should belong to a service account allowed to request reviewers and edit assignees; the action is performed as that account and recorded in the audit log under the person who pressed the button. Mastermind asks for a person's username on the provider, since people do not yet have their provider logins linked.
 
 ## Services
 
@@ -57,16 +82,16 @@ The server making these calls is your Mastermind API, so it must be able to reac
 
 Set in `.env`; secrets come from files (`*_FILE` variables) and are never plain environment values. The API validates everything at start and refuses to run on invalid values, printing each problem.
 
-| Variable                                                      | Notes                                                                                                                                                               |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PUBLIC_URL`                                                  | Required. Used for cookies, redirects and webhook URLs                                                                                                              |
-| `DEFAULT_LOCALE`                                              | `en` or `ja`. First-run default; people can still choose                                                                                                            |
-| `ORG_TIMEZONE`                                                | IANA name, default `UTC`. SLA deadlines show this zone                                                                                                              |
-| `OIDC_ISSUER`, `OIDC_CLIENT_ID`                               | Bootstrap values for the first identity provider; more are managed in Admin. The client secret goes in `secrets/oidc_client_secret`. All three must be set together |
-| `BOOTSTRAP_ADMIN_EMAIL`                                       | This email becomes Org Admin on first sign-in                                                                                                                       |
-| `SYNC_INTERVAL_SECONDS`, `SYNC_BACKFILL_DAYS`, `SYNC_ENABLED` | How often repositories are checked (default 120 s), how far back to import closed items (default 90 days), and a switch to turn the sync off on a worker            |
-| `SESSION_IDLE_HOURS`, `SESSION_ABSOLUTE_DAYS`                 | Sign-out after this much inactivity (default 8 hours) or this long in total (default 7 days). Disabling a person ends their sessions immediately                    |
-| `LOG_LEVEL`                                                   | `fatal` to `trace`, or `silent`. JSON logs go to stdout                                                                                                             |
+| Variable                                                                                      | Notes                                                                                                                                                                                          |
+| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUBLIC_URL`                                                                                  | Required. Used for cookies, redirects and webhook URLs                                                                                                                                         |
+| `DEFAULT_LOCALE`                                                                              | `en` or `ja`. First-run default; people can still choose                                                                                                                                       |
+| `ORG_TIMEZONE`                                                                                | IANA name, default `UTC`. SLA deadlines show this zone                                                                                                                                         |
+| `OIDC_ISSUER`, `OIDC_CLIENT_ID`                                                               | Bootstrap values for the first identity provider; more are managed in Admin. The client secret goes in `secrets/oidc_client_secret`. All three must be set together                            |
+| `BOOTSTRAP_ADMIN_EMAIL`                                                                       | This email becomes Org Admin on first sign-in                                                                                                                                                  |
+| `SYNC_INTERVAL_SECONDS`, `SYNC_SAFETY_INTERVAL_SECONDS`, `SYNC_BACKFILL_DAYS`, `SYNC_ENABLED` | How often repositories are checked (default 120 s, or 900 s while webhooks are arriving), how far back to import closed items (default 90 days), and a switch to turn the sync off on a worker |
+| `SESSION_IDLE_HOURS`, `SESSION_ABSOLUTE_DAYS`                                                 | Sign-out after this much inactivity (default 8 hours) or this long in total (default 7 days). Disabling a person ends their sessions immediately                                               |
+| `LOG_LEVEL`                                                                                   | `fatal` to `trace`, or `silent`. JSON logs go to stdout                                                                                                                                        |
 
 ### Identity provider
 
@@ -113,12 +138,16 @@ Practise a restore before you need one.
 
 ## Troubleshooting
 
-| Symptom                                            | Check                                                                                                                                                            |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Overview shows "The API did not respond"           | `docker compose logs api`; usually invalid configuration, printed at start                                                                                       |
-| Database shows running, migrations "Pending"       | `docker compose logs migrate`; the api reports not ready until every migration is applied                                                                        |
-| `api` exits immediately                            | A required variable or secret is missing or malformed; the log lists each one                                                                                    |
-| A connection shows "Token rejected"                | The token expired or lost access. Edit the connection and paste a new one; syncing resumes at once                                                               |
-| A repository is listed but nothing syncs           | It has no primary division yet. Assign one under Git connections                                                                                                 |
-| Sign-in redirects back with "email already exists" | The same address signed in through a different provider. Linking by verified email is off by default; turn it on for that provider only if it verifies addresses |
-| Sign-in fails with an issuer error                 | `OIDC_ISSUER` does not match the issuer the provider reports, or a private CA is not trusted                                                                     |
+| Symptom                                            | Check                                                                                                                                                                                               |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview shows "The API did not respond"           | `docker compose logs api`; usually invalid configuration, printed at start                                                                                                                          |
+| Database shows running, migrations "Pending"       | `docker compose logs migrate`; the api reports not ready until every migration is applied                                                                                                           |
+| `api` exits immediately                            | A required variable or secret is missing or malformed; the log lists each one                                                                                                                       |
+| A connection shows "Token rejected"                | The token expired or lost access. Edit the connection and paste a new one; syncing resumes at once                                                                                                  |
+| A card says "This connection has no write token"   | Add a write token on the connection. Review requests and assignments are the only actions that need it                                                                                              |
+| A review request is "refused by the provider"      | The provider said no: for example the person is the author, or has no access to the repository. The message is the provider's own                                                                   |
+| A webhook shows "Waiting for the first webhook"    | The provider cannot reach `PUBLIC_URL`, the secret differs, or (Gitea) its allowed-hosts setting blocks the address. Check the webhook's delivery log on the provider; a bad signature shows as 401 |
+| The header shows "Reconnecting"                    | The browser lost the live stream. Usually a proxy is buffering `/api/v1/stream` or timing out idle connections                                                                                      |
+| A repository is listed but nothing syncs           | It has no primary division yet. Assign one under Git connections                                                                                                                                    |
+| Sign-in redirects back with "email already exists" | The same address signed in through a different provider. Linking by verified email is off by default; turn it on for that provider only if it verifies addresses                                    |
+| Sign-in fails with an issuer error                 | `OIDC_ISSUER` does not match the issuer the provider reports, or a private CA is not trusted                                                                                                        |

@@ -102,6 +102,10 @@ export interface GitProviderAdapter {
     repo: RepoRef,
     options: { state: "open" | "closed" | "all"; updatedSince: Date | null },
   ): Promise<RemoteIssue[]>;
+  /** Writes use the connection's separate write token. */
+  requestReview(repo: RepoRef, number: number, logins: string[]): Promise<void>;
+  /** Adds assignees, keeping the existing ones. */
+  assign(repo: RepoRef, number: number, logins: string[]): Promise<void>;
   /** Requests left in the current window, when the provider says. */
   rateLimitRemaining(): number | null;
 }

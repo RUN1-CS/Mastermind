@@ -1,9 +1,10 @@
 import type { Context } from "hono";
 import type { Logger } from "pino";
 import type pg from "pg";
-import type { Grant } from "@mastermind/contracts";
+import type { Grant, StreamEvent } from "@mastermind/contracts";
 import type { Config } from "./config.ts";
 import { appendAudit, type AuditEntry } from "./db/audit.ts";
+import { publishEvent } from "./db/events.ts";
 
 export interface AuthContext {
   user: {
@@ -26,6 +27,8 @@ export interface Services {
   config: Config;
   pool: pg.Pool;
   logger: Logger;
+  /** Tells every open browser that something changed (ids only; they re-read through the API). */
+  publish: (event: StreamEvent) => Promise<void>;
   /** Records who did what, with the request's client address. */
   audit: (
     c: AppContext,
@@ -56,6 +59,13 @@ export function createServices(
     config,
     pool,
     logger,
+    publish: async (event) => {
+      try {
+        await publishEvent(pool, event);
+      } catch (error) {
+        logger.warn({ err: error }, "could not publish a live update");
+      }
+    },
     audit: async (c, entry) => {
       const auth = c.get("auth");
       try {
@@ -73,6 +83,16 @@ export function createServices(
         );
         throw error;
       }
+      // Every audited change is a configuration change somebody else's screen may need to show.
+      const scope = entry.action.split(".")[0] ?? "config";
+      if (
+        ["division", "channel", "access", "integration", "identity"].includes(
+          scope,
+        )
+      )
+        void publishEvent(pool, { type: "config.changed", scope }).catch(
+          () => {},
+        );
     },
   };
 }

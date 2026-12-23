@@ -9,3 +9,5 @@ export * from "./access.ts";
 export * from "./organization.ts";
 export * from "./auth.ts";
 export * from "./integrations.ts";
+export * from "./stream.ts";
+export * from "./conversations.ts";
